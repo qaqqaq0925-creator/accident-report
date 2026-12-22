@@ -1,0 +1,1481 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>群組事故調查網站</title>
+
+<!-- ============================================================
+     【設定區 CONFIG】要啟用多人共用模式，請填入下面兩個值：
+       supabaseUrl     ：Supabase 專案的 Project URL
+                         （例：https://abcdefgh.supabase.co）
+       supabaseAnonKey ：Supabase 的 anon public key
+                         （一長串 eyJ... 開頭的公開金鑰）
+     取得方式見網站內的「設定說明」。
+     兩格都留空時，網站會自動進入「本機示範模式」：
+     資料只存在這台裝置的瀏覽器裡，可以先試用全部功能，
+     但其他人看不到、也不能一起輸入。
+     填入後重新上傳到 GitHub Pages，即切換為多人共用模式。
+     ============================================================ -->
+<script>
+const CONFIG = {
+  supabaseUrl: "https://jcrzboptckpbsrqwxhao.supabase.co",      // ← 填入 Project URL，例："https://abcdefgh.supabase.co"
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impjcnpib3B0Y2twYnNycXd4aGFvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NDY4MzgsImV4cCI6MjExMzUyMjgzOH0.3ft-pfmg92yPD_aalshl2ez_2CbsanDgZGz-CZtQusY"   // ← 填入 anon public key，例："eyJhbGciOi..."
+};
+</script>
+
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#edf1f2; --surface:#ffffff; --surface2:#f4f7f7;
+    --ink:#16262c; --muted:#5b6f77; --line:#d7e0e2;
+    --accent:#0f4c52; --accent-ink:#ffffff; --accent-soft:#e0eeee;
+    --amber:#9a6206; --amber-soft:#fdf0d5;
+    --danger:#b42318; --danger-soft:#fdecea;
+    --ok:#177245; --ok-soft:#e2f2e8;
+    --shadow:0 1px 2px rgba(18,42,48,.06),0 8px 24px rgba(18,42,48,.07);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1619; --surface:#162227; --surface2:#1b2a30;
+      --ink:#e9f1f3; --muted:#9db2ba; --line:#2b3d44;
+      --accent:#2e8b93; --accent-ink:#ffffff; --accent-soft:#173a3e;
+      --amber:#e8b45a; --amber-soft:#3a2f14;
+      --danger:#ff9d94; --danger-soft:#3d1d1a;
+      --ok:#6fd598; --ok-soft:#173325;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",system-ui,-apple-system,sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:var(--accent)}
+  h1,h2,h3{line-height:1.3;margin:0}
+  .wrap{max-width:920px;margin:0 auto;padding:0 16px 48px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:20;background:var(--surface);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-in{max-width:920px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;background:none;border:0;padding:6px 2px;min-height:44px;text-align:left}
+  .brand svg{flex:none}
+  .topbar .spacer{flex:1}
+  .mode-badge{font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--amber-soft);color:var(--amber);white-space:nowrap}
+  .mode-badge.live{background:var(--ok-soft);color:var(--ok)}
+
+  /* ---------- generic ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-top:16px}
+  .card h2{font-size:1.12rem;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:.92rem;margin:0 0 14px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface);font-weight:600;font-size:.98rem;text-decoration:none;
+  }
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.danger{background:var(--danger-soft);border-color:transparent;color:var(--danger)}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--accent)}
+  .btn.small{min-height:38px;padding:6px 12px;font-size:.9rem;border-radius:8px}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn.block{width:100%}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row.between{justify-content:space-between}
+  .grow{flex:1;min-width:0}
+  label.field{display:block;margin-bottom:14px}
+  label.field>span{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
+  label.field .hint{font-weight:400;color:var(--muted);font-size:.84rem}
+  input[type=text],input[type=password],input[type=number],input[type=datetime-local],input[type=search],textarea,select{
+    width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    background:var(--surface2);font-size:1rem;
+  }
+  textarea{min-height:76px;resize:vertical}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  @media (max-width:560px){.grid2{grid-template-columns:1fr}}
+  .segmented{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .segmented button{flex:1;min-height:44px;border:0;background:var(--surface2);font-weight:600;padding:8px 4px}
+  .segmented button.on{background:var(--accent);color:var(--accent-ink)}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+  .badge.warn{background:var(--amber-soft);color:var(--amber)}
+  .badge.closed{background:var(--danger-soft);color:var(--danger)}
+  .badge.ok{background:var(--ok-soft);color:var(--ok)}
+  .badge.plain{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+  .toggle{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:.9rem}
+  .toggle .track{width:36px;height:20px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
+  .toggle .track::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--surface);transition:left .2s}
+  .toggle.on{border-color:var(--accent);color:var(--accent)}
+  .toggle.on .track{background:var(--accent)}
+  .toggle.on .track::after{left:19px}
+  @media (prefers-reduced-motion: reduce){.toggle .track,.toggle .track::after{transition:none}}
+  .banner{border-radius:var(--radius);padding:14px 16px;margin-top:16px;font-size:.94rem;border:1px solid var(--line);background:var(--amber-soft);color:var(--ink)}
+  .banner strong{color:var(--amber)}
+  .banner.info{background:var(--accent-soft)}
+  .banner.info strong{color:var(--accent)}
+  .banner.error{background:var(--danger-soft)}
+  .banner.error strong{color:var(--danger)}
+  .empty{color:var(--muted);text-align:center;padding:28px 12px;font-size:.95rem}
+  .code-chip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.12em;background:var(--surface2);border:1px dashed var(--line);border-radius:8px;padding:4px 10px}
+  .back{background:none;border:0;color:var(--accent);font-weight:700;min-height:44px;padding:8px 4px;font-size:.98rem}
+  .muted{color:var(--muted)} .small{font-size:.86rem}
+  .divider{border:0;border-top:1px solid var(--line);margin:18px 0}
+
+  /* ---------- home ---------- */
+  .hero{margin-top:22px}
+  .hero h1{font-size:1.55rem;margin-bottom:6px}
+  .hero p{color:var(--muted);margin:0;font-size:.98rem}
+  .tabs{display:flex;gap:8px;margin-top:18px}
+  .tabs button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:1rem}
+  .tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .group-card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:12px;box-shadow:var(--shadow)}
+  .group-card .name{font-weight:700;font-size:1.05rem}
+  .group-card .meta{color:var(--muted);font-size:.87rem;margin-top:2px}
+
+  /* ---------- survey / report ---------- */
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .stat{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;text-align:center;min-width:76px}
+  .stat b{display:block;font-size:1.25rem;line-height:1.2}
+  .stat span{font-size:.78rem;color:var(--muted)}
+  .report{
+    background:var(--surface2);border:1px solid var(--line);border-radius:12px;
+    padding:18px;font-size:1.06rem;line-height:1.85;white-space:pre-wrap;word-break:break-word;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;margin:0;
+  }
+  .entry-row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .entry-row:last-child{border-bottom:0}
+  .entry-row .who{font-weight:700}
+  .entry-row .why{color:var(--muted)}
+  .entry-row .why.present{color:var(--ok);font-weight:600}
+
+  /* ---------- setup ---------- */
+  .steps{padding-left:1.35em;margin:8px 0}
+  .steps li{margin-bottom:12px}
+  pre.sql{
+    background:#10222a;color:#d7ecec;border-radius:12px;padding:16px;overflow-x:auto;
+    font-size:.8rem;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    max-height:420px;overflow-y:auto;white-space:pre;
+  }
+  code.inline{background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.88em;font-family:ui-monospace,Menlo,monospace}
+
+  /* ---------- modal & toast ---------- */
+  .modal-back{position:fixed;inset:0;background:rgba(8,20,24,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:0}
+  @media (min-width:600px){.modal-back{align-items:center;padding:20px}}
+  .modal{background:var(--surface);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:22px;max-height:92dvh;overflow-y:auto}
+  @media (min-width:600px){.modal{border-radius:18px}}
+  .modal h2{font-size:1.15rem;margin-bottom:8px}
+  #toast{
+    position:fixed;left:50%;transform:translateX(-50%) translateY(20px);z-index:60;
+    bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:600;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:92vw;text-align:center;font-size:.95rem;
+    box-shadow:var(--shadow);
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion: reduce){#toast{transition:none}}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <button class="brand" onclick="goHome()" aria-label="回首頁">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="4" y="3" width="16" height="18" rx="2.5" stroke="var(--accent)" stroke-width="1.8"/>
+        <path d="M8 8.5h8M8 12.5h8M8 16.5h5" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      群組事故調查
+    </button>
+    <span class="spacer"></span>
+    <span id="mode-badge" class="mode-badge"></span>
+    <button class="btn small ghost" onclick="showSetup()">設定說明</button>
+  </div>
+</header>
+
+<main class="wrap" id="app" aria-live="polite"></main>
+<div id="modal-root"></div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= 基本設定 ================= */
+const DEMO = !(CONFIG.supabaseUrl && CONFIG.supabaseAnonKey)
+  || CONFIG.supabaseUrl.indexOf("YOUR_") >= 0
+  || CONFIG.supabaseAnonKey.indexOf("YOUR_") >= 0;
+const LS_KEY = "group-accident-survey-db-v1";
+
+const state = {
+  view: "home",            // home | group | survey | setup | surveyForm
+  homeTab: "create",       // create | join
+  groups: [],              // 公開群組列表
+  group: null,             // 目前群組
+  surveys: [],             // 目前群組的調查
+  surveyCounts: {},        // surveyId -> {filled, absent}
+  survey: null,            // 目前調查
+  entries: [],             // 目前調查的輸入
+  editingSurvey: null,     // 編輯中的調查（null=新增）
+  showPresentList: false,  // 報告是否附實到名單
+  search: "",
+  loading: false,
+  error: ""
+};
+const unlockedGroups = new Set();  // 已通過進群密碼的群組 id
+const adminGroups = new Set();     // 已通過管理密碼的群組 id
+let pendingAdminAction = null;
+
+/* ================= 工具 ================= */
+function $(sel){ return document.querySelector(sel); }
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function uid(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,10);
+}
+function genCode(){
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 去掉易混淆字元
+  let c = "";
+  const buf = new Uint8Array(6);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+  for (let i=0;i<6;i++) c += chars[(buf[i] || Math.floor(Math.random()*256)) % chars.length];
+  return c;
+}
+async function sha256(text){
+  if (window.crypto && crypto.subtle && crypto.subtle.digest){
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  // 非安全環境（少數情況）的備援雜湊，確保功能可用
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i=0;i<text.length;i++){
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return "fb-" + (h2>>>0).toString(16).padStart(8,"0") + (h1>>>0).toString(16).padStart(8,"0");
+}
+function hashPassword(code, kind, pw){ return sha256(code + ":" + kind + ":" + pw); }
+
+let toastTimer = null;
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+async function copyText(text, okMsg){
+  try{
+    await navigator.clipboard.writeText(text);
+    toast(okMsg || "已複製");
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast(okMsg || "已複製"); }
+    catch(e2){ toast("複製失敗，請手動選取複製"); }
+    ta.remove();
+  }
+}
+function fmtDateTime(iso){
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  return d.toLocaleString("zh-TW",{month:"numeric",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false});
+}
+function toLocalInputValue(iso){
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const p = n => String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());
+}
+function surveyStatus(s){
+  if (s.is_closed) return "closed";                       // 管理者手動關閉
+  if (s.deadline && new Date(s.deadline) <= new Date()) return "expired"; // 已過截止
+  return "open";
+}
+function statusBadge(s){
+  const st = surveyStatus(s);
+  if (st === "closed") return '<span class="badge closed">已關閉</span>';
+  if (st === "expired") return '<span class="badge closed">已截止</span>';
+  return '<span class="badge ok">進行中</span>';
+}
+function deadlineText(s){
+  if (!s.deadline) return "無截止時間";
+  const d = new Date(s.deadline), now = new Date();
+  const base = "截止：" + fmtDateTime(s.deadline);
+  if (d <= now) return base + "（已截止）";
+  const mins = Math.round((d - now) / 60000);
+  if (mins < 60) return base + "（剩 " + mins + " 分鐘）";
+  if (mins < 60*24) return base + "（剩 " + Math.floor(mins/60) + " 小時 " + (mins%60) + " 分）";
+  return base + "（剩 " + Math.floor(mins/1440) + " 天）";
+}
+/* 管理權限：群組未設管理密碼（hash 為空）時，任何進入群組的人都能管理 */
+function noAdminPassword(){
+  return !!(state.group && !state.group.admin_password_hash);
+}
+function hasAdminAccess(){
+  return !!(state.group && (!state.group.admin_password_hash || adminGroups.has(state.group.id)));
+}
+function groupLinkSuffix(code){
+  // 加在網站網址後面即可直達群組，例：https://你的網站/?g=K7M2QX
+  return "?g=" + code;
+}
+function setUrlGroup(code){
+  try{
+    const url = code ? (location.pathname + "?g=" + code) : location.pathname;
+    history.replaceState(null, "", url);
+  }catch(e){ /* 沙盒環境忽略 */ }
+}
+
+/* ================= 資料層 =================
+   DEMO 模式：localStorage；正式模式：Supabase REST API（fetch） */
+function localDb(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw){ const db = JSON.parse(raw); if (db && db.groups) return db; }
+  }catch(e){}
+  return { groups:[], surveys:[], entries:[] };
+}
+function localSave(db){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }catch(e){}
+}
+async function sb(path, method, body, extraHeaders){
+  const headers = {
+    "apikey": CONFIG.supabaseAnonKey,
+    "Authorization": "Bearer " + CONFIG.supabaseAnonKey,
+    "Content-Type": "application/json"
+  };
+  if (extraHeaders) Object.assign(headers, extraHeaders);
+  const res = await fetch(CONFIG.supabaseUrl.replace(/\/+$/,"") + "/rest/v1/" + path, {
+    method: method || "GET",
+    headers: headers,
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  let data = null;
+  try{ data = text ? JSON.parse(text) : null; }catch(e){}
+  if (!res.ok){
+    const msg = (data && (data.message || data.hint || data.details)) || ("連線失敗（" + res.status + "）");
+    throw new Error(msg);
+  }
+  return data;
+}
+const REP = { "Prefer": "return=representation" };
+
+const DB = {
+  async listPublicGroups(){
+    if (DEMO) return localDb().groups.filter(g=>g.is_public)
+      .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+    return sb("groups?select=*&is_public=eq.true&order=created_at.desc");
+  },
+  async getGroupByCode(code){
+    code = String(code||"").trim().toUpperCase();
+    if (!code) return null;
+    if (DEMO) return localDb().groups.find(g=>g.code===code) || null;
+    const rows = await sb("groups?select=*&code=eq." + encodeURIComponent(code) + "&limit=1");
+    return rows && rows[0] ? rows[0] : null;
+  },
+  async createGroup(g){
+    if (DEMO){
+      const db = localDb(); db.groups.push(g); localSave(db); return g;
+    }
+    const rows = await sb("groups", "POST", {
+      code:g.code, name:g.name, is_public:g.is_public,
+      entry_password_hash:g.entry_password_hash, admin_password_hash:g.admin_password_hash
+    }, REP);
+    return rows[0];
+  },
+  async listSurveys(groupId){
+    if (DEMO) return localDb().surveys.filter(s=>s.group_id===groupId)
+      .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+    return sb("surveys?select=*&group_id=eq." + encodeURIComponent(groupId) + "&order=created_at.desc");
+  },
+  async getSurvey(id){
+    if (DEMO) return localDb().surveys.find(s=>s.id===id) || null;
+    const rows = await sb("surveys?select=*&id=eq." + encodeURIComponent(id) + "&limit=1");
+    return rows && rows[0] ? rows[0] : null;
+  },
+  async createSurvey(s){
+    if (DEMO){
+      const db = localDb(); db.surveys.push(s); localSave(db); return s;
+    }
+    const rows = await sb("surveys", "POST", {
+      group_id:s.group_id, unit:s.unit, title:s.title, expected_count:s.expected_count,
+      report_target:s.report_target, description:s.description, deadline:s.deadline, is_closed:false
+    }, REP);
+    return rows[0];
+  },
+  async updateSurvey(id, patch){
+    if (DEMO){
+      const db = localDb();
+      const s = db.surveys.find(x=>x.id===id);
+      if (s) Object.assign(s, patch);
+      localSave(db); return s;
+    }
+    const rows = await sb("surveys?id=eq." + encodeURIComponent(id), "PATCH", patch, REP);
+    return rows && rows[0] ? rows[0] : null;
+  },
+  async deleteSurvey(id){
+    if (DEMO){
+      const db = localDb();
+      db.surveys = db.surveys.filter(s=>s.id!==id);
+      db.entries = db.entries.filter(e=>e.survey_id!==id);
+      localSave(db); return;
+    }
+    await sb("surveys?id=eq." + encodeURIComponent(id), "DELETE");
+  },
+  async listEntries(surveyId){
+    if (DEMO) return localDb().entries.filter(e=>e.survey_id===surveyId)
+      .sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+    return sb("entries?select=*&survey_id=eq." + encodeURIComponent(surveyId) + "&order=created_at.asc");
+  },
+  async listEntriesForSurveys(ids){
+    if (!ids.length) return [];
+    if (DEMO) return localDb().entries.filter(e=>ids.indexOf(e.survey_id)>=0);
+    return sb("entries?select=survey_id,reason&survey_id=in.(" + ids.map(encodeURIComponent).join(",") + ")");
+  },
+  async upsertEntry(surveyId, name, reason){
+    if (DEMO){
+      const db = localDb();
+      let e = db.entries.find(x=>x.survey_id===surveyId && x.name===name);
+      const now = new Date().toISOString();
+      if (e){ e.reason = reason; e.updated_at = now; }
+      else{
+        e = { id:uid(), survey_id:surveyId, name:name, reason:reason, created_at:now, updated_at:now };
+        db.entries.push(e);
+      }
+      localSave(db); return e;
+    }
+    const rows = await sb("entries?on_conflict=survey_id,name", "POST", {
+      survey_id:surveyId, name:name, reason:reason, updated_at:new Date().toISOString()
+    }, { "Prefer":"resolution=merge-duplicates,return=representation" });
+    return rows && rows[0] ? rows[0] : null;
+  },
+  async deleteEntry(id){
+    if (DEMO){
+      const db = localDb();
+      db.entries = db.entries.filter(e=>e.id!==id);
+      localSave(db); return;
+    }
+    await sb("entries?id=eq." + encodeURIComponent(id), "DELETE");
+  }
+};
+
+/* ================= 報告產生 ================= */
+function isPresentReason(reason){
+  const r = String(reason||"").trim();
+  return r === "" || r === "無" || r === "實到";
+}
+function buildReport(survey, entries, includePresentList){
+  const absent = entries.filter(e=>!isPresentReason(e.reason));
+  const presentNames = entries.filter(e=>isPresentReason(e.reason)).map(e=>e.name);
+  const byReason = new Map();
+  absent.forEach(e=>{
+    const r = String(e.reason).trim();
+    if (!byReason.has(r)) byReason.set(r, []);
+    byReason.get(r).push(e.name);
+  });
+  // 依人數由大到小排序；人數相同維持先出現的順序
+  const groups = Array.from(byReason.entries())
+    .map(([reason,names],i)=>({reason,names,i}))
+    .sort((a,b)=> (b.names.length - a.names.length) || (a.i - b.i));
+  const absentCount = absent.length;
+  const expected = Number(survey.expected_count) || 0;
+  const present = Math.max(0, expected - absentCount);
+  const target = survey.report_target === "senior_m" ? "學長"
+               : survey.report_target === "senior_f" ? "學姐" : "";
+  const lines = [];
+  if (target) lines.push("報告" + target);
+  if (survey.unit && String(survey.unit).trim()) lines.push(String(survey.unit).trim());
+  lines.push(survey.title);
+  lines.push("應到" + expected + "員");
+  if (absentCount > 0){
+    lines.push("除");
+    groups.forEach(g=>{
+      if (g.names.length >= 3){
+        lines.push(g.names.length + "員" + g.reason);
+        lines.push(g.names.join(" "));
+      }else{
+        lines.push(g.names.length + "員" + g.reason + " " + g.names.join(" "));
+      }
+    });
+    lines.push("合計" + absentCount + "員事故外");
+  }
+  // 無事故外人員時不打「除」「無事故外」「合計0員事故外」，應到直接接實到
+  lines.push("實到" + present + "員");
+  if (includePresentList){
+    lines.push("名單：");
+    for (let i=0;i<presentNames.length;i+=4){
+      lines.push(presentNames.slice(i,i+4).join(" "));
+    }
+    lines.push("合計" + presentNames.length + "員");
+  }
+  if (target) lines.push("報告完畢，謝謝" + target);
+  return { text: lines.join("\n"), absentCount, present, presentNames, expected, over: absentCount > expected };
+}
+
+/* ================= 畫面：共用 ================= */
+function modeBanner(){
+  if (DEMO){
+    return '<div class="banner"><strong>本機示範模式</strong>：尚未填入 Supabase 設定，資料只存在這台裝置的瀏覽器裡，其他人看不到。可以先試用全部功能；要多人一起輸入，請照「設定說明」接上免費的 Supabase 後端。'
+      + ' <button class="btn small" onclick="showSetup()">看設定說明</button></div>';
+  }
+  return "";
+}
+function errorBanner(){
+  return state.error ? '<div class="banner error"><strong>出了一點問題</strong>：' + esc(state.error) + '</div>' : "";
+}
+function render(){
+  const badge = $("#mode-badge");
+  badge.textContent = DEMO ? "本機示範模式" : "多人共用模式";
+  badge.className = "mode-badge" + (DEMO ? "" : " live");
+  if (state.view === "home") renderHome();
+  else if (state.view === "group") renderGroup();
+  else if (state.view === "survey") renderSurvey();
+  else if (state.view === "surveyForm") renderSurveyForm();
+  else if (state.view === "setup") renderSetup();
+  window.scrollTo(0,0);
+}
+
+/* ================= 畫面：首頁 ================= */
+function renderHome(){
+  const q = state.search.trim().toLowerCase();
+  const list = state.groups.filter(g=>!q || g.name.toLowerCase().indexOf(q)>=0 || g.code.toLowerCase().indexOf(q)>=0);
+  let html = "";
+  html += '<section class="hero"><h1>事故調查群組</h1>'
+    + '<p>建立群組、開調查，其他人輸入姓名與事故，自動統整成報告格式。群組可公開或設密碼，調查可設截止時間。</p></section>';
+  html += modeBanner() + errorBanner();
+  html += '<div class="tabs" role="tablist">'
+    + '<button class="' + (state.homeTab==="create"?"on":"") + '" onclick="setHomeTab(\'create\')">建立群組</button>'
+    + '<button class="' + (state.homeTab==="join"?"on":"") + '" onclick="setHomeTab(\'join\')">用代碼加入</button>'
+    + '</div>';
+
+  if (state.homeTab === "create"){
+    html += '<section class="card"><h2>建立新群組</h2>'
+      + '<p class="sub">群組裡可以開多個調查（例如早點名、晚點名各一個）。建立後會產生群組代碼，把代碼給大家就能加入。</p>'
+      + '<form onsubmit="return submitCreateGroup(event)">'
+      + '<label class="field"><span>群組名稱</span>'
+      + '<input type="text" id="cg-name" maxlength="40" placeholder="例：建三班、2026 新生營" required></label>'
+      + '<label class="field"><span>誰可以進來輸入？</span>'
+      + '<div class="segmented" id="cg-vis">'
+      + '<button type="button" class="on" data-vis="public" onclick="setVisibility(\'public\')">公開群組</button>'
+      + '<button type="button" data-vis="private" onclick="setVisibility(\'private\')">密碼保護</button>'
+      + '</div><span class="hint">公開群組會出現在下方列表，任何人都能進入；密碼群組要知道代碼＋密碼才能進。</span></label>'
+      + '<label class="field" id="cg-entry-wrap" style="display:none"><span>進群密碼</span>'
+      + '<input type="password" id="cg-entry-pw" maxlength="64" placeholder="告訴要輸入的人這個密碼" autocomplete="new-password"></label>'
+      + '<label class="field"><span>管理密碼（可留空） <span class="hint">（留空則管理功能不需密碼，任何進入群組的人都能建立／編輯／刪除調查；有填則管理時需輸入，請記好，無法找回）</span></span>'
+      + '<input type="password" id="cg-admin-pw" maxlength="64" placeholder="可留空；有填請自己記好" autocomplete="new-password"></label>'
+      + '<button class="btn primary block" type="submit" id="cg-submit">建立群組</button>'
+      + '</form></section>';
+  }else{
+    html += '<section class="card"><h2>用代碼加入群組</h2>'
+      + '<p class="sub">輸入管理者給你的群組代碼；密碼群組還要輸入進群密碼。</p>'
+      + '<form onsubmit="return submitJoin(event)">'
+      + '<div class="grid2">'
+      + '<label class="field"><span>群組代碼</span>'
+      + '<input type="text" id="join-code" maxlength="12" placeholder="例：K7M2QX" style="text-transform:uppercase" required autocomplete="off"></label>'
+      + '<label class="field"><span>進群密碼 <span class="hint">（公開群組免填）</span></span>'
+      + '<input type="password" id="join-pw" maxlength="64" autocomplete="off"></label>'
+      + '</div>'
+      + '<button class="btn primary block" type="submit" id="join-submit">進入群組</button>'
+      + '</form></section>';
+  }
+
+  html += '<section class="card"><div class="row between"><h2>公開群組</h2>'
+    + '<button class="btn small" onclick="loadHome(true)">重新整理</button></div>'
+    + '<label class="field" style="margin-top:10px"><span class="sr-only">搜尋公開群組</span>'
+    + '<input type="search" id="group-search" placeholder="搜尋群組名稱或代碼" value="' + esc(state.search) + '" oninput="onSearch(this.value)"></label>'
+    + '<div id="group-list">';
+  if (state.loading) html += '<div class="empty">載入中…</div>';
+  else if (!list.length){
+    html += '<div class="empty">' + (q ? "找不到符合的公開群組。" : "目前還沒有公開群組，先建立一個吧。")
+      + (DEMO && !q ? '<div style="margin-top:14px"><button class="btn" onclick="createDemoGroup()">建立範例群組試試看</button>'
+        + '<div class="small muted" style="margin-top:8px">範例管理密碼：demo1234</div></div>' : "")
+      + '</div>';
+  }else{
+    list.forEach(g=>{
+      html += '<button class="group-card" onclick="enterGroupByCode(\'' + esc(g.code) + '\')">'
+        + '<span class="grow"><span class="name">' + esc(g.name) + '</span>'
+        + '<span class="meta" style="display:block">代碼 <span class="code-chip">' + esc(g.code) + '</span>'
+        + (g.survey_count != null ? '・' + g.survey_count + ' 個調查' : '')
+        + (g.created_at ? '・' + fmtDateTime(g.created_at) + ' 建立' : '')
+        + '</span></span>'
+        + '<span class="badge ok">公開</span>'
+        + '</button>';
+    });
+  }
+  html += '</div></section>';
+  $("#app").innerHTML = html;
+}
+function setHomeTab(tab){ state.homeTab = tab; renderHome(); }
+function onSearch(v){
+  state.search = v;
+  const pos = $("#group-search").selectionStart;
+  renderHome();
+  const el = $("#group-search");
+  el.focus(); try{ el.setSelectionRange(pos,pos); }catch(e){}
+}
+let createVisibility = "public";
+function setVisibility(v){
+  createVisibility = v;
+  document.querySelectorAll("#cg-vis button").forEach(b=>{
+    b.classList.toggle("on", b.dataset.vis === v);
+  });
+  $("#cg-entry-wrap").style.display = v === "private" ? "" : "none";
+}
+
+async function loadHome(manual){
+  state.loading = true; state.error = "";
+  if (state.view === "home") renderHome();
+  try{
+    const groups = await DB.listPublicGroups();
+    // 附上調查數量（失敗不影響列表）
+    try{
+      if (groups.length){
+        let surveys;
+        if (DEMO) surveys = localDb().surveys;
+        else surveys = await sb("surveys?select=group_id&group_id=in.(" + groups.map(g=>encodeURIComponent(g.id)).join(",") + ")");
+        groups.forEach(g=>{ g.survey_count = surveys.filter(s=>s.group_id===g.id).length; });
+      }
+    }catch(e){}
+    state.groups = groups;
+    if (manual) toast("已更新");
+  }catch(e){
+    state.error = e.message + "。請檢查 CONFIG 的 Supabase 設定，或看「設定說明」。";
+  }
+  state.loading = false;
+  if (state.view === "home") renderHome();
+}
+function goHome(){
+  state.view = "home"; state.group = null; state.survey = null;
+  setUrlGroup(null);
+  render();
+  loadHome(false);
+}
+
+/* ================= 建立 / 加入群組 ================= */
+async function submitCreateGroup(ev){
+  ev.preventDefault();
+  const name = $("#cg-name").value.trim();
+  const adminPw = $("#cg-admin-pw").value;
+  const entryPw = createVisibility === "private" ? $("#cg-entry-pw").value : "";
+  if (!name){ toast("請填群組名稱"); return false; }
+  if (createVisibility === "private" && !entryPw){ toast("密碼群組請設定進群密碼"); return false; }
+  if (adminPw && adminPw.length < 4){ toast("管理密碼至少 4 個字元，或留空不設密碼"); return false; }
+  const btn = $("#cg-submit"); btn.disabled = true; btn.textContent = "建立中…";
+  try{
+    let group = null, lastErr = null;
+    for (let attempt=0; attempt<5 && !group; attempt++){
+      const code = genCode();
+      try{
+        if (await DB.getGroupByCode(code)) continue; // 代碼撞號換一個
+        group = await DB.createGroup({
+          id: uid(), code: code, name: name,
+          is_public: createVisibility === "public",
+          entry_password_hash: entryPw ? await hashPassword(code,"entry",entryPw) : null,
+          admin_password_hash: adminPw ? await hashPassword(code,"admin",adminPw) : null,
+          created_at: new Date().toISOString()
+        });
+      }catch(e){ lastErr = e; }
+    }
+    if (!group) throw lastErr || new Error("建立失敗，請再試一次");
+    unlockedGroups.add(group.id);
+    adminGroups.add(group.id);
+    showCreatedModal(group);
+  }catch(e){
+    toast("建立失敗：" + e.message);
+    btn.disabled = false; btn.textContent = "建立群組";
+  }
+  return false;
+}
+function showCreatedModal(group){
+  const adminNote = group.admin_password_hash
+    ? "管理密碼請自己記好。"
+    : "你未設管理密碼，任何進入群組的人都能使用管理功能（建立／編輯／刪除調查等）。";
+  openModal(
+    '<h2>群組建立好了</h2>'
+    + '<p class="sub">把代碼或連結給要輸入的人，他們就能進來填姓名與事故。' + adminNote + '</p>'
+    + '<label class="field"><span>群組代碼</span>'
+    + '<div class="row"><span class="code-chip" style="font-size:1.3rem;padding:8px 16px">' + esc(group.code) + '</span>'
+    + '<button class="btn small" onclick="copyText(\'' + esc(group.code) + '\',\'代碼已複製\')">複製代碼</button></div></label>'
+    + '<label class="field"><span>直達群組的網址尾巴 <span class="hint">（加在網站網址後面，例：https://你的網站/' + esc(groupLinkSuffix(group.code)) + '）</span></span>'
+    + '<div class="row"><input type="text" readonly value="' + esc(groupLinkSuffix(group.code)) + '" class="grow" onclick="this.select()">'
+    + '<button class="btn small" onclick="copyText(\'' + esc(groupLinkSuffix(group.code)) + '\',\'網址尾巴已複製\')">複製</button></div></label>'
+    + '<button class="btn primary block" onclick="closeModal();openGroup(\'' + esc(group.code) + '\')">進入群組，開始建調查</button>'
+  );
+}
+async function submitJoin(ev){
+  ev.preventDefault();
+  const code = $("#join-code").value.trim().toUpperCase();
+  const pw = $("#join-pw").value;
+  const btn = $("#join-submit"); btn.disabled = true; btn.textContent = "查詢中…";
+  try{
+    const group = await DB.getGroupByCode(code);
+    if (!group){ toast("找不到這個代碼的群組"); btn.disabled=false; btn.textContent="進入群組"; return false; }
+    await enterGroup(group, pw);
+  }catch(e){
+    toast("查詢失敗：" + e.message);
+    btn.disabled = false; btn.textContent = "進入群組";
+  }
+  return false;
+}
+async function enterGroupByCode(code){
+  try{
+    const group = await DB.getGroupByCode(code);
+    if (!group){ toast("找不到這個群組"); return; }
+    await enterGroup(group, "");
+  }catch(e){ toast("查詢失敗：" + e.message); }
+}
+async function enterGroup(group, pw){
+  if (!group.is_public && !unlockedGroups.has(group.id)){
+    if (pw){
+      const h = await hashPassword(group.code, "entry", pw);
+      if (h !== group.entry_password_hash){ toast("進群密碼不正確"); return; }
+      unlockedGroups.add(group.id);
+    }else{
+      // 顯示鎖定畫面讓使用者輸入密碼
+      state.group = group; state.view = "group"; state.surveys = [];
+      setUrlGroup(group.code);
+      render();
+      return;
+    }
+  }
+  await openGroup(group.code);
+}
+async function openGroup(code){
+  try{
+    const group = await DB.getGroupByCode(code);
+    if (!group){ toast("找不到這個群組"); goHome(); return; }
+    state.group = group;
+    state.view = "group";
+    state.survey = null;
+    setUrlGroup(group.code);
+    state.loading = true; state.error = "";
+    render();
+    await refreshSurveys();
+  }catch(e){
+    state.error = e.message; state.loading = false; render();
+  }
+}
+async function refreshSurveys(){
+  const surveys = await DB.listSurveys(state.group.id);
+  state.surveys = surveys;
+  state.surveyCounts = {};
+  try{
+    const rows = await DB.listEntriesForSurveys(surveys.map(s=>s.id));
+    surveys.forEach(s=>{
+      const mine = rows.filter(r=>r.survey_id===s.id);
+      state.surveyCounts[s.id] = {
+        filled: mine.length,
+        absent: mine.filter(r=>!isPresentReason(r.reason)).length
+      };
+    });
+  }catch(e){}
+  state.loading = false;
+  if (state.view === "group") renderGroup();
+}
+
+/* ================= 畫面：群組 ================= */
+function renderGroup(){
+  const g = state.group;
+  if (!g){ goHome(); return; }
+  let html = '<button class="back" onclick="goHome()">← 回首頁</button>';
+  html += modeBanner() + errorBanner();
+
+  if (!g.is_public && !unlockedGroups.has(g.id)){
+    html += '<section class="card"><h2>🔒 ' + esc(g.name) + '</h2>'
+      + '<p class="sub">這是密碼保護的群組，輸入進群密碼才能進入。</p>'
+      + '<form onsubmit="return submitUnlockGroup(event)">'
+      + '<label class="field"><span>進群密碼</span>'
+      + '<input type="password" id="unlock-pw" autocomplete="off" required></label>'
+      + '<button class="btn primary block" type="submit">進入群組</button></form></section>';
+    $("#app").innerHTML = html;
+    return;
+  }
+
+  const isAdmin = hasAdminAccess();
+  html += '<section class="card">'
+    + '<div class="row between"><h2 style="font-size:1.35rem">' + esc(g.name) + '</h2>'
+    + (g.is_public ? '<span class="badge ok">公開群組</span>' : '<span class="badge warn">密碼保護</span>') + '</div>'
+    + '<div class="row" style="margin-top:10px"><span class="muted small">群組代碼</span>'
+    + '<span class="code-chip">' + esc(g.code) + '</span>'
+    + '<button class="btn small" onclick="copyText(\'' + esc(g.code) + '\',\'代碼已複製\')">複製代碼</button>'
+    + '<button class="btn small" onclick="copyText(\'' + esc(groupLinkSuffix(g.code)) + '\',\'網址尾巴已複製，加在網站網址後面即可直達群組\')">複製網址尾巴（' + esc(groupLinkSuffix(g.code)) + '）</button>'
+    + '</div>'
+    + '<hr class="divider">'
+    + '<div class="row between"><span class="small muted">'
+    + (noAdminPassword()
+        ? "此群組未設管理密碼，任何進入群組的人都能建立、編輯與刪除調查。"
+        : isAdmin ? "你目前是管理模式，可以建立與編輯調查。" : "建立或編輯調查需要管理密碼。")
+    + '</span>'
+    + (noAdminPassword()
+        ? '<span class="badge warn">未設管理密碼</span>'
+        : isAdmin
+          ? '<span class="badge">管理模式</span>'
+          : '<button class="btn small" onclick="askAdmin(null)">輸入管理密碼</button>')
+    + '</div></section>';
+
+  html += '<section class="card"><div class="row between"><h2>調查列表</h2>'
+    + '<div class="row"><button class="btn small" onclick="refreshSurveys();toast(\'已更新\')">重新整理</button>'
+    + '<button class="btn primary small" onclick="newSurvey()">＋ 新增調查</button></div></div>';
+  if (state.loading) html += '<div class="empty">載入中…</div>';
+  else if (!state.surveys.length){
+    html += '<div class="empty">這個群組還沒有調查。' + (isAdmin ? "按「新增調查」開第一個。" : "請管理者建立調查。") + '</div>';
+  }else{
+    state.surveys.forEach(s=>{
+      const c = state.surveyCounts[s.id];
+      html += '<button class="group-card" onclick="openSurvey(\'' + esc(s.id) + '\')">'
+        + '<span class="grow"><span class="name">' + esc(s.title) + '</span>'
+        + (s.unit ? ' <span class="muted small">' + esc(s.unit) + '</span>' : '')
+        + '<span class="meta" style="display:block">應到 ' + (Number(s.expected_count)||0) + ' 員'
+        + (c ? '・已填 ' + c.filled + ' 人・事故外 ' + c.absent + ' 員' : '')
+        + '<br>' + esc(deadlineText(s)) + '</span></span>'
+        + statusBadge(s)
+        + '</button>';
+    });
+  }
+  html += '</section>';
+  $("#app").innerHTML = html;
+}
+async function submitUnlockGroup(ev){
+  ev.preventDefault();
+  const pw = $("#unlock-pw").value;
+  const h = await hashPassword(state.group.code, "entry", pw);
+  if (h !== state.group.entry_password_hash){ toast("進群密碼不正確"); return false; }
+  unlockedGroups.add(state.group.id);
+  state.loading = true; render();
+  try{ await refreshSurveys(); }catch(e){ state.error = e.message; state.loading=false; render(); }
+  return false;
+}
+
+/* ================= 管理密碼 ================= */
+function askAdmin(action){
+  if (hasAdminAccess()){
+    if (action) action();
+    return;
+  }
+  pendingAdminAction = action;
+  openModal(
+    '<h2>管理密碼</h2><p class="sub">建立／編輯／刪除調查、提前關閉、刪除輸入，都需要這個群組的管理密碼。</p>'
+    + '<form onsubmit="return submitAdminPw(event)">'
+    + '<label class="field"><span>管理密碼</span>'
+    + '<input type="password" id="admin-pw" autocomplete="off" required></label>'
+    + '<div class="row"><button class="btn grow" type="button" onclick="closeModal()">取消</button>'
+    + '<button class="btn primary grow" type="submit">確認</button></div></form>'
+  );
+  setTimeout(()=>{ const el=$("#admin-pw"); if(el) el.focus(); }, 50);
+}
+async function submitAdminPw(ev){
+  ev.preventDefault();
+  const pw = $("#admin-pw").value;
+  const h = await hashPassword(state.group.code, "admin", pw);
+  if (h !== state.group.admin_password_hash){ toast("管理密碼不正確"); return false; }
+  adminGroups.add(state.group.id);
+  closeModal();
+  toast("已進入管理模式");
+  const action = pendingAdminAction; pendingAdminAction = null;
+  if (action) action();
+  else render();
+  return false;
+}
+function requireAdmin(action){
+  if (hasAdminAccess()) action();
+  else askAdmin(action);
+}
+
+/* ================= 調查：建立 / 編輯 ================= */
+function newSurvey(){
+  requireAdmin(()=>{
+    state.editingSurvey = null;
+    state.view = "surveyForm";
+    render();
+  });
+}
+function editSurvey(){
+  requireAdmin(()=>{
+    state.editingSurvey = state.survey;
+    state.view = "surveyForm";
+    render();
+  });
+}
+let formTarget = "senior_m";
+function setFormTarget(t){
+  formTarget = t;
+  document.querySelectorAll("#sf-target button").forEach(b=>{
+    b.classList.toggle("on", b.dataset.target === t);
+  });
+}
+function renderSurveyForm(){
+  const s = state.editingSurvey;
+  formTarget = s ? (s.report_target || "none") : "senior_m";
+  let html = '<button class="back" onclick="backFromSurveyForm()">← 返回</button>';
+  html += '<section class="card"><h2>' + (s ? "編輯調查" : "新增調查") + '</h2>'
+    + '<p class="sub">群組：' + esc(state.group.name) + '。其他人會在這個調查裡輸入姓名與事故事由。</p>'
+    + '<form onsubmit="return submitSurveyForm(event)">'
+    + '<div class="grid2">'
+    + '<label class="field"><span>單位 <span class="hint">（可留空，留空報告不顯示單位行）</span></span>'
+    + '<input type="text" id="sf-unit" maxlength="30" placeholder="例：建三班" value="' + esc(s ? s.unit || "" : "") + '"></label>'
+    + '<label class="field"><span>事故名稱</span>'
+    + '<input type="text" id="sf-title" maxlength="40" placeholder="例：晚點名事故、早點名事故" required value="' + esc(s ? s.title : "") + '"></label>'
+    + '</div>'
+    + '<div class="grid2">'
+    + '<label class="field"><span>應到人數（員）</span>'
+    + '<input type="number" id="sf-expected" min="0" max="9999" step="1" required value="' + esc(s ? s.expected_count : "") + '" placeholder="例：13"></label>'
+    + '<label class="field"><span>截止時間 <span class="hint">（可留空＝不設截止；到時間就不能再輸入）</span></span>'
+    + '<input type="datetime-local" id="sf-deadline" value="' + esc(s ? toLocalInputValue(s.deadline) : "") + '"></label>'
+    + '</div>'
+    + '<label class="field"><span>報告對象</span>'
+    + '<div class="segmented" id="sf-target">'
+    + '<button type="button" data-target="none" class="' + (formTarget==="none"?"on":"") + '" onclick="setFormTarget(\'none\')">不打</button>'
+    + '<button type="button" data-target="senior_m" class="' + (formTarget==="senior_m"?"on":"") + '" onclick="setFormTarget(\'senior_m\')">學長</button>'
+    + '<button type="button" data-target="senior_f" class="' + (formTarget==="senior_f"?"on":"") + '" onclick="setFormTarget(\'senior_f\')">學姐</button>'
+    + '</div><span class="hint">學長／學姐會在報告開頭加「報告學長」，結尾加「報告完畢，謝謝學長」。</span></label>'
+    + '<label class="field"><span>說明 <span class="hint">（可留空，顯示給輸入的人看）</span></span>'
+    + '<textarea id="sf-desc" maxlength="300" placeholder="例：請在 21:00 前填完，實到的人事由留空即可。">' + esc(s ? s.description || "" : "") + '</textarea></label>'
+    + '<div class="row"><button class="btn grow" type="button" onclick="backFromSurveyForm()">取消</button>'
+    + '<button class="btn primary grow" type="submit" id="sf-submit">' + (s ? "儲存修改" : "建立調查") + '</button></div>'
+    + '</form></section>';
+  $("#app").innerHTML = html;
+}
+function backFromSurveyForm(){
+  if (state.editingSurvey && state.survey){
+    state.view = "survey"; render();
+  }else{
+    state.view = "group"; render();
+  }
+}
+async function submitSurveyForm(ev){
+  ev.preventDefault();
+  const unit = $("#sf-unit").value.trim();
+  const title = $("#sf-title").value.trim();
+  const expected = parseInt($("#sf-expected").value, 10);
+  const deadlineRaw = $("#sf-deadline").value;
+  const desc = $("#sf-desc").value.trim();
+  if (!title){ toast("請填事故名稱"); return false; }
+  if (isNaN(expected) || expected < 0){ toast("應到人數請填 0 以上的數字"); return false; }
+  const deadline = deadlineRaw ? new Date(deadlineRaw).toISOString() : null;
+  const btn = $("#sf-submit"); btn.disabled = true; btn.textContent = "儲存中…";
+  try{
+    if (state.editingSurvey){
+      const updated = await DB.updateSurvey(state.editingSurvey.id, {
+        unit: unit || null, title: title, expected_count: expected,
+        report_target: formTarget, description: desc || null, deadline: deadline
+      });
+      state.survey = updated || Object.assign({}, state.survey, {
+        unit: unit || null, title, expected_count: expected,
+        report_target: formTarget, description: desc || null, deadline
+      });
+      toast("調查已更新");
+      state.view = "survey"; render();
+      refreshEntries();
+    }else{
+      const created = await DB.createSurvey({
+        id: uid(), group_id: state.group.id, unit: unit || null, title: title,
+        expected_count: expected, report_target: formTarget,
+        description: desc || null, deadline: deadline, is_closed: false,
+        created_at: new Date().toISOString()
+      });
+      toast("調查已建立，把群組代碼給大家輸入吧");
+      await openSurvey(created.id);
+    }
+  }catch(e){
+    toast("儲存失敗：" + e.message);
+    btn.disabled = false; btn.textContent = state.editingSurvey ? "儲存修改" : "建立調查";
+  }
+  return false;
+}
+
+/* ================= 畫面：調查 ================= */
+async function openSurvey(id){
+  try{
+    state.loading = true; state.error = "";
+    const survey = await DB.getSurvey(id);
+    if (!survey){ toast("找不到這個調查"); state.loading=false; render(); return; }
+    state.survey = survey;
+    state.view = "survey";
+    render();
+    await refreshEntries();
+  }catch(e){
+    state.error = e.message; state.loading = false; render();
+  }
+}
+async function refreshEntries(){
+  if (!state.survey) return;
+  const entries = await DB.listEntries(state.survey.id);
+  state.entries = entries;
+  state.loading = false;
+  if (state.view === "survey") renderSurvey(true);
+}
+function renderSurvey(preserveForm){
+  const s = state.survey, g = state.group;
+  if (!s || !g){ goHome(); return; }
+  const prevName = preserveForm && $("#entry-name") ? $("#entry-name").value : "";
+  const prevReason = preserveForm && $("#entry-reason") ? $("#entry-reason").value : "";
+  const st = surveyStatus(s);
+  const isAdmin = hasAdminAccess();
+  const rep = buildReport(s, state.entries, state.showPresentList);
+
+  let html = '<button class="back" onclick="openGroup(\'' + esc(g.code) + '\')">← 回「' + esc(g.name) + '」調查列表</button>';
+  html += modeBanner() + errorBanner();
+
+  html += '<section class="card">'
+    + '<div class="row between"><h2 style="font-size:1.3rem">' + esc(s.title) + '</h2>' + statusBadge(s) + '</div>'
+    + '<div class="muted small" style="margin-top:4px">'
+    + (s.unit ? esc(s.unit) + '・' : '') + esc(deadlineText(s)) + '</div>'
+    + (s.description ? '<p style="margin:10px 0 0">' + esc(s.description) + '</p>' : '')
+    + '<div class="stats">'
+    + '<div class="stat"><b>' + rep.expected + '</b><span>應到（員）</span></div>'
+    + '<div class="stat"><b>' + rep.absentCount + '</b><span>事故外（員）</span></div>'
+    + '<div class="stat"><b>' + rep.present + '</b><span>實到（員）</span></div>'
+    + '<div class="stat"><b>' + state.entries.length + '</b><span>已填寫（人）</span></div>'
+    + '</div>'
+    + (rep.over ? '<div class="banner error" style="margin-top:0"><strong>注意</strong>：事故外人數已超過應到人數，請確認應到人數或輸入內容。</div>' : '')
+    + '</section>';
+
+  // 輸入區
+  if (st === "open"){
+    html += '<section class="card"><h2>輸入你的事故</h2>'
+      + '<p class="sub">事由留空或填「無」代表實到。同一個姓名重複輸入會更新你原本那筆，不會重複計算。</p>'
+      + '<form onsubmit="return submitEntry(event)">'
+      + '<div class="grid2">'
+      + '<label class="field"><span>姓名</span>'
+      + '<input type="text" id="entry-name" maxlength="30" placeholder="例：王子銓" required autocomplete="name" value="' + esc(prevName) + '"></label>'
+      + '<label class="field"><span>事故事由 <span class="hint">（實到請留空）</span></span>'
+      + '<input type="text" id="entry-reason" maxlength="50" placeholder="例：軍樂隊、衛兵補休、合唱團" value="' + esc(prevReason) + '"></label>'
+      + '</div>'
+      + '<div class="row"><button class="btn" type="button" onclick="fillPresent()">我實到（事由填「無」）</button>'
+      + '<button class="btn primary grow" type="submit" id="entry-submit">送出</button></div>'
+      + '<div class="row" style="margin-top:10px"><button class="btn grow" type="button" onclick="openBulkPresent()">＋ 新增實到名單（一次貼上多個姓名）</button></div>'
+      + '</form></section>';
+  }else{
+    html += '<div class="banner error"><strong>' + (st === "closed" ? "此調查已由管理者關閉" : "此調查已截止") + '</strong>'
+      + '，不能再輸入或修改，新增實到名單也已鎖定（管理者重新開放或延後截止時間後才能再加）。以下是目前的統整結果。</div>';
+  }
+
+  // 報告區
+  html += '<section class="card"><div class="row between"><h2>統整報告</h2>'
+    + '<div class="row"><button class="toggle' + (state.showPresentList ? " on" : "") + '" aria-pressed="' + state.showPresentList + '" onclick="togglePresentList()"><span class="track" aria-hidden="true"></span>附實到名單</button>'
+    + '<button class="btn small" onclick="refreshEntries();toast(\'已更新\')">重新整理</button>'
+    + '<button class="btn primary small" onclick="copyReport()">複製報告</button></div></div>'
+    + '<p class="sub">相同事由自動合併，依人數由大到小排序。開啟「附實到名單」後，報告會在實到行後列出事由為「無」的人員（4 人一排），複製報告也會包含。</p>'
+    + '<pre class="report" id="report-text">' + esc(rep.text) + '</pre>'
+    + (state.showPresentList && rep.presentNames.length !== rep.present
+        ? '<p class="small muted" style="margin:10px 0 0">提醒：名單共 ' + rep.presentNames.length + ' 人，與實到 ' + rep.present + ' 員不一致——名單只列已輸入「無」的人，未填寫的人不會出現在名單裡。可用「新增實到名單」一次補齊。</p>'
+        : '')
+    + '</section>';
+
+  // 輸入名單
+  html += '<section class="card"><h2>輸入名單（' + state.entries.length + ' 人）</h2>';
+  if (state.loading) html += '<div class="empty">載入中…</div>';
+  else if (!state.entries.length) html += '<div class="empty">還沒有人輸入。</div>';
+  else{
+    state.entries.forEach(e=>{
+      const present = isPresentReason(e.reason);
+      html += '<div class="entry-row"><span class="grow"><span class="who">' + esc(e.name) + '</span> '
+        + '<span class="why' + (present ? " present" : "") + '">' + (present ? "實到" : esc(e.reason)) + '</span>'
+        + (e.updated_at ? ' <span class="muted small">' + fmtDateTime(e.updated_at) + '</span>' : '')
+        + '</span>'
+        + (isAdmin ? '<button class="btn small danger" onclick="confirmDeleteEntry(\'' + esc(e.id) + '\',\'' + esc(e.name) + '\')">刪除</button>' : '')
+        + '</div>';
+    });
+  }
+  html += '</section>';
+
+  // 管理區
+  html += '<section class="card"><h2>管理</h2>'
+    + (isAdmin
+      ? (noAdminPassword() ? '<p class="sub">此群組未設管理密碼，任何進入群組的人都能使用下面的管理功能。</p>' : '')
+        + '<div class="row">'
+        + '<button class="btn" onclick="editSurvey()">編輯調查／改截止時間</button>'
+        + (s.is_closed
+            ? '<button class="btn" onclick="toggleClosed(false)">重新開放輸入</button>'
+            : '<button class="btn" onclick="toggleClosed(true)">提前關閉輸入</button>')
+        + '<button class="btn danger" onclick="confirmDeleteSurvey()">刪除這個調查</button>'
+        + '</div>'
+        + '<p class="sub" style="margin-top:10px">刪除單筆輸入：在上方名單按該筆的「刪除」。</p>'
+      : '<p class="sub">編輯調查、修改截止時間、提前關閉或刪除輸入，需要管理密碼。</p>'
+        + '<button class="btn" onclick="askAdmin(null)">輸入管理密碼</button>')
+    + '</section>';
+
+  $("#app").innerHTML = html;
+}
+function fillPresent(){
+  $("#entry-reason").value = "無";
+  $("#entry-name").focus();
+}
+function copyReport(){
+  const rep = buildReport(state.survey, state.entries, state.showPresentList);
+  copyText(rep.text, "報告已複製");
+}
+function togglePresentList(){
+  state.showPresentList = !state.showPresentList;
+  renderSurvey(true);
+}
+
+/* ================= 新增實到名單（批量） ================= */
+let pendingBulkNames = [];
+let pendingBulkText = "";
+function parseNames(text){
+  const seen = new Set(), names = [];
+  String(text || "").split(/[\s,，、;；]+/).forEach(part=>{
+    const name = part.trim();
+    if (name && !seen.has(name)){ seen.add(name); names.push(name); }
+  });
+  return names;
+}
+function openBulkPresent(initialText){
+  if (!state.survey || surveyStatus(state.survey) !== "open"){
+    toast("此調查已截止或關閉，不能再新增實到名單");
+    return;
+  }
+  openModal(
+    '<h2>新增實到名單</h2>'
+    + '<p class="sub">一次貼上多個實到人員的姓名，用換行或空格分隔（逗號、頓號也可以）。加入後這些人會以事由「無」計入實到；同姓名不會重複加入。</p>'
+    + '<form onsubmit="return submitBulkPresent(event)">'
+    + '<label class="field"><span>實到人員姓名</span>'
+    + '<textarea id="bulk-names" rows="7" placeholder="例：&#10;王家瑋 周靖恩 陳暉翔 李彥宏&#10;劉宇桐 徐杰騏 林富民 蔡典宇">' + esc(initialText || "") + '</textarea></label>'
+    + '<div class="row"><button class="btn grow" type="button" onclick="closeModal()">取消</button>'
+    + '<button class="btn primary grow" type="submit" id="bulk-submit">加入實到名單</button></div></form>'
+  );
+  setTimeout(()=>{ const el=$("#bulk-names"); if(el) el.focus(); }, 50);
+}
+function submitBulkPresent(ev){
+  ev.preventDefault();
+  pendingBulkText = $("#bulk-names").value;
+  pendingBulkNames = parseNames(pendingBulkText);
+  if (!pendingBulkNames.length){ toast("請先貼上至少一個姓名"); return false; }
+  const conflicts = pendingBulkNames
+    .map(name=>state.entries.find(e=>e.name===name))
+    .filter(e=>e && !isPresentReason(e.reason));
+  if (conflicts.length){
+    openModal(
+      '<h2>這些人原本有事故事由</h2>'
+      + '<p class="sub">下面 ' + conflicts.length + ' 人已經輸入了事故事由，加入實到名單會把他們的事由改為「無」（改為實到）。確定要改嗎？</p>'
+      + '<div class="report" style="font-size:1rem;line-height:1.7;margin-bottom:16px">'
+      + conflicts.map(e=>esc(e.name) + '（' + esc(e.reason) + '）').join('<br>')
+      + '</div>'
+      + '<div class="row"><button class="btn grow" onclick="openBulkPresent(pendingBulkText)">返回修改</button>'
+      + '<button class="btn primary grow" id="bulk-confirm-btn" onclick="doBulkPresent()">確定改為實到並加入</button></div>'
+    );
+    return false;
+  }
+  doBulkPresent();
+  return false;
+}
+async function doBulkPresent(){
+  const names = pendingBulkNames.slice();
+  if (!names.length){ closeModal(); return; }
+  const btn = $("#bulk-confirm-btn") || $("#bulk-submit");
+  if (btn){ btn.disabled = true; btn.textContent = "加入中…"; }
+  try{
+    // 加入前再確認一次是否已截止／關閉（多人同時操作時）
+    const fresh = await DB.getSurvey(state.survey.id);
+    if (fresh) state.survey = fresh;
+    if (surveyStatus(state.survey) !== "open"){
+      closeModal();
+      toast("此調查已截止，不能再新增實到名單");
+      renderSurvey(false);
+      return;
+    }
+    let added = 0, already = 0, converted = 0;
+    for (const name of names){
+      const existing = state.entries.find(e=>e.name===name);
+      if (existing && isPresentReason(existing.reason)){ already++; continue; }
+      await DB.upsertEntry(state.survey.id, name, "無");
+      if (existing) converted++; else added++;
+      if (btn) btn.textContent = "加入中…（" + (added+converted+already) + "／" + names.length + "）";
+    }
+    pendingBulkNames = []; pendingBulkText = "";
+    closeModal();
+    state.showPresentList = true;
+    await refreshEntries();
+    const parts = [];
+    if (added) parts.push("新增 " + added + " 人實到");
+    if (converted) parts.push(converted + " 人由事故改為實到");
+    if (already) parts.push(already + " 人原本已是實到，略過");
+    toast(parts.length ? parts.join("，") : "沒有需要加入的人");
+  }catch(e){
+    toast("加入失敗：" + e.message);
+    if (btn){ btn.disabled = false; btn.textContent = "再試一次"; }
+  }
+}
+async function submitEntry(ev){
+  ev.preventDefault();
+  const name = $("#entry-name").value.trim().replace(/\s+/g," ");
+  const reason = $("#entry-reason").value.trim();
+  if (!name){ toast("請填姓名"); return false; }
+  const btn = $("#entry-submit"); btn.disabled = true; btn.textContent = "送出中…";
+  try{
+    // 送出前再確認一次是否已截止／關閉（多人同時操作時）
+    const fresh = await DB.getSurvey(state.survey.id);
+    if (fresh) state.survey = fresh;
+    if (surveyStatus(state.survey) !== "open"){
+      toast("此調查已截止，不能再輸入");
+      renderSurvey(false);
+      return false;
+    }
+    const existed = state.entries.some(e=>e.name===name);
+    await DB.upsertEntry(state.survey.id, name, reason);
+    toast(existed ? "已更新「" + name + "」的事故" : "已送出，謝謝 " + name);
+    await refreshEntries();
+    // 保留姓名方便確認，清空事由
+    if ($("#entry-name")) $("#entry-name").value = name;
+    if ($("#entry-reason")) $("#entry-reason").value = "";
+  }catch(e){
+    toast("送出失敗：" + e.message);
+    btn.disabled = false; btn.textContent = "送出";
+  }
+  return false;
+}
+async function toggleClosed(close){
+  if (!close && state.survey.deadline && new Date(state.survey.deadline) <= new Date()){
+    toast("已過截止時間，請先編輯調查把截止時間延後");
+    editSurvey();
+    return;
+  }
+  try{
+    const updated = await DB.updateSurvey(state.survey.id, { is_closed: close });
+    if (updated) state.survey = updated; else state.survey.is_closed = close;
+    toast(close ? "已關閉輸入" : "已重新開放輸入");
+    renderSurvey(true);
+  }catch(e){ toast("操作失敗：" + e.message); }
+}
+function confirmDeleteSurvey(){
+  openModal(
+    '<h2>刪除這個調查？</h2><p class="sub">「' + esc(state.survey.title) + '」和裡面 ' + state.entries.length + ' 筆輸入都會被刪除，無法復原。</p>'
+    + '<div class="row"><button class="btn grow" onclick="closeModal()">取消</button>'
+    + '<button class="btn danger grow" onclick="doDeleteSurvey()">確定刪除</button></div>'
+  );
+}
+async function doDeleteSurvey(){
+  try{
+    await DB.deleteSurvey(state.survey.id);
+    closeModal();
+    toast("調查已刪除");
+    await openGroup(state.group.code);
+  }catch(e){ toast("刪除失敗：" + e.message); }
+}
+function confirmDeleteEntry(id, name){
+  openModal(
+    '<h2>刪除這筆輸入？</h2><p class="sub">將刪除「' + esc(name) + '」的輸入，報告會即時重新統整。</p>'
+    + '<div class="row"><button class="btn grow" onclick="closeModal()">取消</button>'
+    + '<button class="btn danger grow" onclick="doDeleteEntry(\'' + esc(id) + '\')">確定刪除</button></div>'
+  );
+}
+async function doDeleteEntry(id){
+  try{
+    await DB.deleteEntry(id);
+    closeModal();
+    toast("已刪除");
+    await refreshEntries();
+  }catch(e){ toast("刪除失敗：" + e.message); }
+}
+
+/* ================= 範例群組（示範模式） ================= */
+async function createDemoGroup(){
+  try{
+    const code = genCode();
+    const group = await DB.createGroup({
+      id: uid(), code: code, name: "建三班（範例）", is_public: true,
+      entry_password_hash: null,
+      admin_password_hash: await hashPassword(code, "admin", "demo1234"),
+      created_at: new Date().toISOString()
+    });
+    const survey = await DB.createSurvey({
+      id: uid(), group_id: group.id, unit: "建三班", title: "晚點名事故",
+      expected_count: 13, report_target: "senior_m",
+      description: "範例調查：事由留空或填「無」代表實到。",
+      deadline: null, is_closed: false, created_at: new Date().toISOString()
+    });
+    await DB.upsertEntry(survey.id, "王子銓", "軍樂隊");
+    await DB.upsertEntry(survey.id, "許益豪", "合唱團");
+    await DB.upsertEntry(survey.id, "一起睡", "衛兵補休");
+    unlockedGroups.add(group.id);
+    toast("範例群組已建立，管理密碼 demo1234");
+    await openGroup(group.code);
+  }catch(e){ toast("建立範例失敗：" + e.message); }
+}
+
+/* ================= 設定說明 ================= */
+const SETUP_SQL = [
+"-- 群組事故調查網站：Supabase 建表 SQL",
+"-- 在 Supabase 的 SQL Editor 貼上整段並執行一次即可。",
+"",
+"create extension if not exists pgcrypto;",
+"",
+"create table if not exists public.groups (",
+"  id uuid primary key default gen_random_uuid(),",
+"  code text unique not null,",
+"  name text not null,",
+"  is_public boolean not null default true,",
+"  entry_password_hash text,",
+"  admin_password_hash text,  -- 可為空：建立群組時未設管理密碼",
+"  created_at timestamptz not null default now()",
+");",
+"",
+"-- 舊版已建表者：允許管理密碼為空（未設管理密碼）",
+"alter table public.groups alter column admin_password_hash drop not null;",
+"",
+"create table if not exists public.surveys (",
+"  id uuid primary key default gen_random_uuid(),",
+"  group_id uuid not null references public.groups(id) on delete cascade,",
+"  unit text,",
+"  title text not null,",
+"  expected_count int not null default 0,",
+"  report_target text not null default 'none'",
+"    check (report_target in ('none','senior_m','senior_f')),",
+"  description text,",
+"  deadline timestamptz,",
+"  is_closed boolean not null default false,",
+"  created_at timestamptz not null default now()",
+");",
+"",
+"create table if not exists public.entries (",
+"  id uuid primary key default gen_random_uuid(),",
+"  survey_id uuid not null references public.surveys(id) on delete cascade,",
+"  name text not null,",
+"  reason text not null default '',",
+"  created_at timestamptz not null default now(),",
+"  updated_at timestamptz not null default now(),",
+"  unique (survey_id, name)",
+");",
+"",
+"alter table public.groups enable row level security;",
+"alter table public.surveys enable row level security;",
+"alter table public.entries enable row level security;",
+"",
+"grant select, insert, update, delete",
+"  on public.groups, public.surveys, public.entries",
+"  to anon, authenticated;",
+"",
+"-- 允許 anon（未登入訪客）讀寫：網站靠群組代碼與密碼做入口控管",
+"drop policy if exists \"anon read groups\" on public.groups;",
+"create policy \"anon read groups\" on public.groups",
+"  for select to anon, authenticated using (true);",
+"drop policy if exists \"anon insert groups\" on public.groups;",
+"create policy \"anon insert groups\" on public.groups",
+"  for insert to anon, authenticated with check (true);",
+"drop policy if exists \"anon update groups\" on public.groups;",
+"create policy \"anon update groups\" on public.groups",
+"  for update to anon, authenticated using (true) with check (true);",
+"drop policy if exists \"anon delete groups\" on public.groups;",
+"create policy \"anon delete groups\" on public.groups",
+"  for delete to anon, authenticated using (true);",
+"",
+"drop policy if exists \"anon read surveys\" on public.surveys;",
+"create policy \"anon read surveys\" on public.surveys",
+"  for select to anon, authenticated using (true);",
+"drop policy if exists \"anon insert surveys\" on public.surveys;",
+"create policy \"anon insert surveys\" on public.surveys",
+"  for insert to anon, authenticated with check (true);",
+"drop policy if exists \"anon update surveys\" on public.surveys;",
+"create policy \"anon update surveys\" on public.surveys",
+"  for update to anon, authenticated using (true) with check (true);",
+"drop policy if exists \"anon delete surveys\" on public.surveys;",
+"create policy \"anon delete surveys\" on public.surveys",
+"  for delete to anon, authenticated using (true);",
+"",
+"drop policy if exists \"anon read entries\" on public.entries;",
+"create policy \"anon read entries\" on public.entries",
+"  for select to anon, authenticated using (true);",
+"drop policy if exists \"anon insert entries\" on public.entries;",
+"create policy \"anon insert entries\" on public.entries",
+"  for insert to anon, authenticated with check (true);",
+"drop policy if exists \"anon update entries\" on public.entries;",
+"create policy \"anon update entries\" on public.entries",
+"  for update to anon, authenticated using (true) with check (true);",
+"drop policy if exists \"anon delete entries\" on public.entries;",
+"create policy \"anon delete entries\" on public.entries",
+"  for delete to anon, authenticated using (true);"
+].join("\n");
+
+function showSetup(){
+  state.view = "setup";
+  render();
+}
+function renderSetup(){
+  let html = '<button class="back" onclick="goHome()">← 回首頁</button>';
+  html += '<section class="card"><h2>設定說明：接上免費後端（Supabase）</h2>'
+    + '<p class="sub">目前模式：<strong>' + (DEMO ? "本機示範模式（資料只在這台裝置）" : "多人共用模式（已接上 Supabase）") + '</strong>。'
+    + '多人同時輸入需要一個共用資料庫，這裡用 Supabase 免費方案，照下面步驟做一次就好。</p>'
+    + '<ol class="steps">'
+    + '<li>到 <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a> 註冊免費帳號（可用 GitHub 登入）。</li>'
+    + '<li>按 <strong>New project</strong> 建立專案：取個名字、設一組資料庫密碼（自己保管）、Region 選離台灣近的（例如 Northeast Asia / Tokyo），按 Create，等它建立完成。</li>'
+    + '<li>左邊選單進 <strong>SQL Editor</strong>，按 <strong>New query</strong>，把下面整段 SQL 貼上，按 <strong>Run</strong>。這會建立 groups、surveys、entries 三張表與讀寫權限。</li>'
+    + '<li>左邊選單進 <strong>Project Settings → API</strong>（新版介面可能在 <strong>Settings → API Keys</strong>），複製兩個值：<br>'
+    + '・<strong>Project URL</strong>（例：<code class="inline">https://abcdefgh.supabase.co</code>）<br>'
+    + '・<strong>anon public</strong> key（一長串 <code class="inline">eyJ...</code> 開頭）</li>'
+    + '<li>打開網站的 <code class="inline">index.html</code>，在檔案最上方的 <code class="inline">CONFIG</code> 區塊填入：<br>'
+    + '<code class="inline">supabaseUrl: "你的 Project URL"</code><br>'
+    + '<code class="inline">supabaseAnonKey: "你的 anon public key"</code></li>'
+    + '<li>把改好的 <code class="inline">index.html</code> 重新上傳到 GitHub Pages 覆蓋舊檔。重新整理網站，右上角顯示「多人共用模式」就成功了，之後把群組代碼給大家（或在網址後面加 ?g=代碼 直達群組）就能一起輸入。</li>'
+    + '</ol>'
+    + '<div class="row between"><h3>建表 SQL（整段複製）</h3>'
+    + '<button class="btn primary small" onclick="copySql()">一鍵複製 SQL</button></div>'
+    + '<pre class="sql" id="setup-sql">' + esc(SETUP_SQL) + '</pre>'
+    + '</section>'
+    + '<section class="card"><h2>安全提醒</h2>'
+    + '<ul class="steps">'
+    + '<li><strong>anon key 是公開金鑰</strong>，本來就設計成放在前端網頁裡，別人看到沒關係；千萬不要把 <strong>service_role</strong> key 放進網站。</li>'
+    + '<li>群組密碼與管理密碼在資料庫裡只存 SHA-256 雜湊，不存明文。但進群密碼只是「入口門檻」：知道代碼的人理論上仍可能繞過畫面直接讀資料，所以<strong>不要放敏感資料</strong>（身分證字號、私人電話等），只放姓名與事故事由這種調查內容。</li>'
+    + '<li>管理密碼可留空：留空時任何進入群組的人都能使用管理功能（建立／編輯／刪除調查、刪除輸入等）；有設密碼則忘了無法找回（只存雜湊），建立時請記好，真的忘了就重新建一個群組。</li>'
+    + '<li>Supabase 免費專案若長時間沒人使用可能會被暫停，到 Supabase 後台按 Restore 即可恢復。</li>'
+    + '</ul></section>';
+  $("#app").innerHTML = html;
+}
+function copySql(){ copyText(SETUP_SQL, "SQL 已複製，去 Supabase SQL Editor 貼上執行"); }
+
+/* ================= Modal ================= */
+function openModal(html){
+  $("#modal-root").innerHTML =
+    '<div class="modal-back" onclick="if(event.target===this)closeModal()">'
+    + '<div class="modal" role="dialog" aria-modal="true">' + html + '</div></div>';
+}
+function closeModal(){ $("#modal-root").innerHTML = ""; pendingAdminAction = null; }
+
+/* ================= 啟動 ================= */
+async function init(){
+  render();
+  const params = new URLSearchParams(location.search);
+  const code = params.get("g");
+  if (code){
+    try{
+      const group = await DB.getGroupByCode(code);
+      if (group){ await enterGroup(group, ""); return; }
+      toast("連結中的群組代碼找不到");
+    }catch(e){
+      state.error = e.message;
+    }
+  }
+  loadHome(false);
+}
+// 調查頁定時更新（多人輸入時即時看到新結果；截止狀態也會自動刷新）
+setInterval(()=>{
+  if (state.view !== "survey" || document.hidden) return;
+  if (DEMO){ renderSurvey(true); return; }
+  refreshEntries().catch(()=>{});
+}, 15000);
+document.addEventListener("keydown", e=>{
+  if (e.key === "Escape") closeModal();
+});
+init();
+</script>
+</body>
+</html>

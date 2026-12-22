@@ -1,0 +1,1304 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>事故統整</title>
+    <style>
+      :root {
+        --bg: #edf0f3;
+        --panel: #ffffff;
+        --panel-2: #f6f8fa;
+        --ink: #1b2430;
+        --muted: #5b6a7a;
+        --border: #d3dbe3;
+        --accent: #175e63;
+        --accent-ink: #ffffff;
+        --accent-soft: #e0efee;
+        --warn-bg: #fdf3e0;
+        --warn-ink: #7a5410;
+        --warn-border: #ecd9ac;
+        --err-bg: #fdecec;
+        --err-ink: #8c2b2b;
+        --err-border: #f3c2c2;
+        --ok-bg: #e7f4e9;
+        --ok-ink: #27632f;
+        --ok-border: #bfe0c6;
+        --danger: #b3372f;
+        --radius: 12px;
+        --shadow: 0 1px 3px rgba(20, 32, 45, 0.08), 0 8px 24px rgba(20, 32, 45, 0.05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #12181f;
+          --panel: #1b232e;
+          --panel-2: #222d3a;
+          --ink: #e8eef4;
+          --muted: #9db0c2;
+          --border: #33424f;
+          --accent: #2a9aa3;
+          --accent-ink: #0c1a1c;
+          --accent-soft: #1d3538;
+          --warn-bg: #3a2f14;
+          --warn-ink: #f0cf8a;
+          --warn-border: #5c4c20;
+          --err-bg: #3d1d1d;
+          --err-ink: #f3b3b3;
+          --err-border: #63302f;
+          --ok-bg: #1d3524;
+          --ok-ink: #a5dcb0;
+          --ok-border: #2f5638;
+          --danger: #e07a72;
+          --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+        line-height: 1.55;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+
+      header.topbar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+        margin-bottom: 18px;
+      }
+      header.topbar h1 { font-size: 1.45rem; margin: 0; letter-spacing: 0.04em; }
+      header.topbar .sub { color: var(--muted); font-size: 0.92rem; margin: 0; flex: 1 1 220px; }
+
+      .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 18px; align-items: start; }
+      @media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+      .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+      .col-report { position: sticky; top: 16px; }
+      @media (max-width: 880px) { .col-report { position: static; } }
+
+      section.panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px;
+      }
+      section.panel > h2 { font-size: 1.05rem; margin: 0 0 4px; }
+      section.panel > .hint { color: var(--muted); font-size: 0.88rem; margin: 0 0 14px; }
+
+      .field-grid { display: grid; grid-template-columns: 1fr 1fr 130px; gap: 12px; }
+      @media (max-width: 560px) { .field-grid { grid-template-columns: 1fr 1fr; } .field-grid .expected { grid-column: span 2; } }
+      label.field { display: block; }
+      label.field > span { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 5px; }
+      input[type="text"], input[type="number"], textarea, select {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 11px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--panel-2);
+      }
+      textarea { min-height: 110px; resize: vertical; }
+      input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .row.spread { justify-content: space-between; }
+      .mt { margin-top: 14px; }
+      .small { font-size: 0.86rem; color: var(--muted); }
+
+      .btn {
+        min-height: 42px;
+        padding: 9px 16px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: var(--panel-2);
+        font-weight: 700;
+      }
+      .btn:hover { border-color: var(--accent); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn.danger { color: var(--danger); }
+      .btn.small-btn { min-height: 38px; padding: 6px 12px; font-size: 0.9rem; }
+
+      .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+      .segmented button {
+        min-height: 42px; padding: 8px 16px; border: 0; background: var(--panel-2); font-weight: 700;
+      }
+      .segmented button + button { border-left: 1px solid var(--border); }
+      .segmented button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+      label.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; min-height: 42px; cursor: pointer; }
+      label.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+      .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+      .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; text-align: center; }
+      .stat .num { font-size: 1.5rem; font-weight: 800; line-height: 1.15; }
+      .stat .cap { font-size: 0.82rem; color: var(--muted); font-weight: 700; }
+      .stat.accent .num { color: var(--accent); }
+
+      .notice { border-radius: 10px; padding: 11px 14px; font-size: 0.92rem; border: 1px solid; margin-bottom: 18px; }
+      .notice.ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); }
+      .notice.error { background: var(--err-bg); color: var(--err-ink); border-color: var(--err-border); }
+      .notice[hidden] { display: none; }
+
+      .warnings { margin: 12px 0 0; padding: 10px 14px 10px 30px; background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-border); border-radius: 10px; font-size: 0.9rem; }
+      .warnings[hidden] { display: none; }
+
+      .dropzone {
+        border: 2px dashed var(--border);
+        border-radius: var(--radius);
+        padding: 22px 16px;
+        text-align: center;
+        background: var(--panel-2);
+        transition: border-color 0.15s, background 0.15s;
+      }
+      .dropzone.dragging { border-color: var(--accent); background: var(--accent-soft); }
+      .dropzone p { margin: 0 0 10px; color: var(--muted); font-size: 0.92rem; }
+
+      .pending {
+        margin-top: 14px; border: 1px solid var(--accent); background: var(--accent-soft);
+        border-radius: 10px; padding: 14px;
+      }
+      .pending[hidden] { display: none; }
+      .pending p { margin: 0 0 10px; }
+
+      .add-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
+      @media (max-width: 560px) { .add-form { grid-template-columns: 1fr 1fr; } .add-form .btn { grid-column: span 2; } }
+      .error-text { color: var(--danger); font-size: 0.88rem; margin: 8px 0 0; }
+      .error-text[hidden] { display: none; }
+
+      .people-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+      .people-head h2 { font-size: 1.05rem; margin: 0; }
+      .filter { max-width: 220px; }
+      .person-row { display: grid; grid-template-columns: 2.2em 1fr 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+      .person-row .idx { color: var(--muted); font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; }
+      .person-row input { min-height: 40px; }
+      .person-row.absent input.reason { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+      .icon-btn {
+        min-width: 40px; min-height: 40px; border-radius: 9px; border: 1px solid var(--border);
+        background: var(--panel-2); color: var(--danger); font-size: 1.05rem; line-height: 1;
+      }
+      .empty { color: var(--muted); text-align: center; padding: 26px 10px; border-top: 1px solid var(--border); }
+
+      pre.report {
+        margin: 0;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        font-family: "Noto Sans Mono TC", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size: 1rem;
+        line-height: 1.75;
+        white-space: pre-wrap;
+        word-break: break-word;
+        min-height: 220px;
+      }
+
+      .draft-list { list-style: none; margin: 12px 0 0; padding: 0; }
+      .draft-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 9px 0; border-top: 1px solid var(--border); }
+      .draft-list .title { font-weight: 700; flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+      .draft-list .meta { color: var(--muted); font-size: 0.82rem; }
+
+      footer.note { margin-top: 22px; color: var(--muted); font-size: 0.86rem; text-align: center; }
+      @media (prefers-reduced-motion: reduce) { .dropzone { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <h1>事故統整</h1>
+        <p class="sub">輸入姓名與事由，或匯入 Excel，自動依人數排序產生報告。</p>
+        <button class="btn small-btn" id="download-self" type="button">下載獨立版 HTML（離線可用）</button>
+      </header>
+
+      <div class="notice" id="notice" role="status" hidden></div>
+
+      <div class="layout">
+        <div class="col">
+          <section class="panel" aria-label="報告設定">
+            <h2>報告設定</h2>
+            <p class="hint">單位、事故名稱與應到人數會出現在報告最上方。</p>
+            <div class="field-grid">
+              <label class="field">
+                <span>單位</span>
+                <input type="text" id="unit" placeholder="例：四中隊" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>事故名稱</span>
+                <input type="text" id="occasion" placeholder="例：晚上練習事故" autocomplete="off" />
+              </label>
+              <label class="field expected">
+                <span>應到人數</span>
+                <input type="number" id="expected" min="0" inputmode="numeric" placeholder="例：37" />
+              </label>
+            </div>
+            <div class="row mt">
+              <button class="btn small-btn" id="expected-from-list" type="button">依名單人數填入應到</button>
+              <span class="small" id="expected-hint"></span>
+            </div>
+            <div class="row spread mt">
+              <div class="row" style="gap:8px">
+                <span style="font-weight:700;font-size:0.9rem">報告對象</span>
+                <div class="segmented" role="group" aria-label="報告對象">
+                  <button type="button" data-salutation="" aria-pressed="true">無</button>
+                  <button type="button" data-salutation="學長" aria-pressed="false">學長</button>
+                  <button type="button" data-salutation="學姐" aria-pressed="false">學姐</button>
+                </div>
+              </div>
+              <label class="check">
+                <input type="checkbox" id="show-present" />
+                附實到名單
+              </label>
+            </div>
+            <div class="stats" aria-label="人數統計">
+              <div class="stat"><div class="num" id="stat-expected">0</div><div class="cap">應到</div></div>
+              <div class="stat accent"><div class="num" id="stat-absent">0</div><div class="cap">事故外</div></div>
+              <div class="stat"><div class="num" id="stat-present">0</div><div class="cap">實到</div></div>
+            </div>
+            <ul class="warnings" id="warnings" hidden></ul>
+          </section>
+
+          <section class="panel" aria-label="匯入名單">
+            <h2>匯入 Excel / CSV</h2>
+            <p class="hint">檔案只在你的瀏覽器裡解析，不會上傳。格式：一欄「姓名」、一欄「事故」（或事由／原因／狀態／備註），事由留空或寫「實到」就是實到。支援 .xlsx、.csv、.tsv、.txt。</p>
+            <div class="dropzone" id="dropzone">
+              <p>把 Excel 或 CSV 檔案拖到這裡</p>
+              <button class="btn primary" id="pick-file" type="button">選擇檔案</button>
+              <input type="file" id="file-input" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden />
+            </div>
+            <div class="pending" id="pending" hidden>
+              <p id="pending-text"></p>
+              <div class="row">
+                <button class="btn primary small-btn" id="pending-replace" type="button">取代目前名單</button>
+                <button class="btn small-btn" id="pending-merge" type="button">合併（同名更新事由）</button>
+                <button class="btn small-btn" id="pending-cancel" type="button">取消</button>
+              </div>
+            </div>
+            <div class="row mt">
+              <button class="btn small-btn" id="download-sample" type="button">下載範例 CSV</button>
+              <button class="btn small-btn" id="load-example" type="button">載入範例（四中隊）</button>
+            </div>
+          </section>
+
+          <section class="panel" aria-label="貼上名單">
+            <h2>貼上名單</h2>
+            <p class="hint" id="paste-hint">每行一人：姓名在前、事由在後，中間用空格、逗號或 Tab 分隔。只寫姓名就是實到。</p>
+            <div class="segmented" role="group" aria-label="貼上方式" style="margin-bottom:12px">
+              <button type="button" data-paste-mode="withReason" aria-pressed="true">姓名＋事由</button>
+              <button type="button" data-paste-mode="namesOnly" aria-pressed="false">只有姓名（全員實到）</button>
+            </div>
+            <label class="field">
+              <span class="small" style="font-weight:400">貼上內容</span>
+              <textarea id="paste-text" placeholder="陳祐安 部隊鍋舞會公報&#10;李奕鞍 送舊公報&#10;王家瑋"></textarea>
+            </label>
+            <div class="row mt">
+              <button class="btn primary" id="apply-paste" type="button">加入名單</button>
+              <span class="small">同名的人會更新事由，不會重複新增。</span>
+            </div>
+          </section>
+
+          <section class="panel" aria-label="手動加入">
+            <h2>手動加入一人</h2>
+            <p class="hint">事由留空就是實到；按 Enter 可以連續加入。</p>
+            <form class="add-form" id="add-form">
+              <label class="field">
+                <span>姓名</span>
+                <input type="text" id="new-name" placeholder="例：陳祐安" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>事故事由（可留空）</span>
+                <input type="text" id="new-reason" placeholder="例：公假" list="reason-suggestions" autocomplete="off" />
+              </label>
+              <button class="btn primary" type="submit" style="align-self:end">加入</button>
+            </form>
+            <p class="error-text" id="name-error" hidden></p>
+          </section>
+
+          <section class="panel" aria-label="人員名單">
+            <div class="people-head">
+              <h2>人員名單 <span class="small" id="people-count"></span></h2>
+              <input type="text" class="filter" id="filter" placeholder="搜尋姓名或事由" aria-label="搜尋姓名或事由" />
+            </div>
+            <div id="people-list"></div>
+            <div class="row mt">
+              <button class="btn small-btn" id="clear-reasons" type="button">全部改為實到</button>
+              <button class="btn small-btn danger" id="clear-all" type="button">清空名單</button>
+              <span class="small" id="clear-confirm" hidden>
+                確定要清空？
+                <button class="btn small-btn danger" id="clear-all-yes" type="button">確定清空</button>
+                <button class="btn small-btn" id="clear-all-no" type="button">取消</button>
+              </span>
+            </div>
+          </section>
+
+          <section class="panel" aria-label="草稿">
+            <h2>草稿</h2>
+            <p class="hint">草稿存在這台裝置的瀏覽器裡（localStorage），下次打開同一份檔案就能載入。常用名單存一份，之後改事由就好。</p>
+            <div class="row">
+              <input type="text" id="draft-title" placeholder="草稿名稱（可留空，自動用單位＋事故名稱）" style="flex:1 1 220px" />
+              <button class="btn primary" id="save-draft" type="button">儲存草稿</button>
+            </div>
+            <ul class="draft-list" id="draft-list"></ul>
+            <p class="small" id="draft-empty">還沒有草稿。</p>
+          </section>
+        </div>
+
+        <div class="col col-report">
+          <section class="panel" aria-label="報告預覽">
+            <h2>報告預覽</h2>
+            <p class="hint">事故依人數由大到小排序，人數相同照先出現的順序。</p>
+            <pre class="report" id="report"></pre>
+            <div class="row mt">
+              <button class="btn primary" id="copy-report" type="button">複製報告</button>
+              <button class="btn" id="download-report" type="button">下載 .txt</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="note">單一 HTML 檔，離線打開也能用；所有資料只留在你的瀏覽器裡。</footer>
+    </div>
+    <datalist id="reason-suggestions"></datalist>
+    <script>
+      "use strict";
+
+      /* ---------- 純邏輯：分組、排序、報告、解析 ---------- */
+
+      var PRESENT_WORDS = ["", "實到", "到", "出席", "在", "無", "正常", "-", "—", "–", "0"];
+
+      function normalizeName(raw) {
+        return String(raw == null ? "" : raw)
+          .trim()
+          .replace(/^\d+\s*[.、:：]?\s*/, "")
+          .replace(/\s+/g, "");
+      }
+      function normalizeReason(raw) {
+        var reason = String(raw == null ? "" : raw).trim().replace(/\s+/g, "");
+        return PRESENT_WORDS.indexOf(reason) >= 0 ? "" : reason;
+      }
+
+      /* 事故依人數由大到小；人數相同維持先出現的順序（Map 插入序 + 穩定排序） */
+      function groupByReason(people) {
+        var groups = new Map();
+        people.forEach(function (person) {
+          if (!person.reason) return;
+          if (!groups.has(person.reason)) groups.set(person.reason, []);
+          groups.get(person.reason).push(person.name);
+        });
+        return Array.from(groups.entries())
+          .map(function (entry) { return { reason: entry[0], names: entry[1] }; })
+          .sort(function (a, b) { return b.names.length - a.names.length; });
+      }
+
+      function chunkNames(names, perLine) {
+        var lines = [];
+        for (var i = 0; i < names.length; i += perLine) {
+          lines.push(names.slice(i, i + perLine).join(" "));
+        }
+        return lines;
+      }
+
+      function buildReport(state) {
+        var groups = groupByReason(state.people);
+        var absentCount = groups.reduce(function (sum, g) { return sum + g.names.length; }, 0);
+        var presentCount = state.expected - absentCount;
+        var presentNames = state.people.filter(function (p) { return !p.reason; })
+          .map(function (p) { return p.name; });
+
+        var lines = [];
+        if (state.salutation) lines.push("報告" + state.salutation);
+        lines.push(state.unit.trim() || "（單位）");
+        lines.push(state.occasion.trim() || "（事故名稱）");
+        lines.push("應到" + state.expected + "員");
+        if (groups.length > 0) {
+          lines.push("除");
+          groups.forEach(function (group) {
+            if (group.names.length >= 3) {
+              lines.push(group.names.length + "員" + group.reason);
+              chunkNames(group.names, 4).forEach(function (line) { lines.push(line); });
+            } else {
+              lines.push(group.names.length + "員" + group.reason + " " + group.names.join(" "));
+            }
+          });
+        }
+        lines.push("合計" + absentCount + "員事故外");
+        lines.push("實到" + presentCount + "員");
+        if (state.showPresentList && presentNames.length > 0) {
+          lines.push("名單：");
+          chunkNames(presentNames, 4).forEach(function (line) { lines.push(line); });
+          lines.push("合計" + presentNames.length + "員");
+        }
+        if (state.salutation) lines.push("報告完畢，謝謝" + state.salutation);
+        return lines.join("\n");
+      }
+
+      var NAME_HEADER = /姓名|名字|name/i;
+      var REASON_HEADER = /事故|事由|原因|狀態|備註|假別|請假/;
+
+      /* 試算表列 → 人員。找含「姓名」的表頭列；找不到就假設第 1 欄姓名、第 2 欄事由。 */
+      function parseSheetRows(rows) {
+        var cleaned = rows
+          .map(function (row) {
+            return row.map(function (cell) { return String(cell == null ? "" : cell).trim(); });
+          })
+          .filter(function (row) {
+            return row.some(function (cell) { return cell !== ""; });
+          });
+        if (cleaned.length === 0) {
+          throw new Error("檔案裡沒有資料，請確認 Excel 內容後再試一次。");
+        }
+        var nameCol = 0, reasonCol = 1, start = 0;
+        var headerIdx = -1;
+        for (var i = 0; i < Math.min(5, cleaned.length); i++) {
+          var hit = cleaned[i].some(function (cell) {
+            return NAME_HEADER.test(cell) || REASON_HEADER.test(cell);
+          });
+          if (hit) { headerIdx = i; break; }
+        }
+        if (headerIdx >= 0) {
+          var header = cleaned[headerIdx];
+          var foundName = header.findIndex(function (cell) { return NAME_HEADER.test(cell); });
+          var foundReason = header.findIndex(function (cell) { return REASON_HEADER.test(cell); });
+          if (foundName >= 0) nameCol = foundName;
+          reasonCol = foundReason;
+          start = headerIdx + 1;
+        }
+        var people = [];
+        cleaned.slice(start).forEach(function (row) {
+          var name = normalizeName(row[nameCol] || "");
+          if (!name || NAME_HEADER.test(name)) return;
+          var reason = reasonCol >= 0 ? normalizeReason(row[reasonCol] || "") : "";
+          people.push({ name: name, reason: reason });
+        });
+        if (people.length === 0) {
+          throw new Error("讀不到人員資料。請確認有一欄是「姓名」、一欄是「事故」或「事由」。");
+        }
+        return people;
+      }
+
+      function parsePaste(text, mode) {
+        if (mode === "namesOnly") {
+          return text.split(/[\s,，、;；]+/)
+            .map(normalizeName)
+            .filter(function (name) { return name !== ""; })
+            .map(function (name) { return { name: name, reason: "" }; });
+        }
+        var people = [];
+        text.split(/\r?\n/).forEach(function (line) {
+          var trimmed = line.trim();
+          if (!trimmed) return;
+          var parts = trimmed.split(/[\t,，:：]+|\s+/).filter(function (p) { return p !== ""; });
+          if (parts.length === 0) return;
+          var name = normalizeName(parts[0]);
+          if (!name) return;
+          people.push({ name: name, reason: normalizeReason(parts.slice(1).join("")) });
+        });
+        return people;
+      }
+
+      /* ---------- CSV / TSV 解析（含引號欄位） ---------- */
+
+      function parseDelimited(text) {
+        var firstLine = text.split(/\r?\n/)[0] || "";
+        var counts = {
+          "\t": (firstLine.match(/\t/g) || []).length,
+          ",": (firstLine.match(/,/g) || []).length,
+          ";": (firstLine.match(/;/g) || []).length
+        };
+        var delim = ",";
+        if (counts["\t"] >= counts[","] && counts["\t"] >= counts[";"] && counts["\t"] > 0) delim = "\t";
+        else if (counts[";"] > counts[","]) delim = ";";
+
+        var rows = [], row = [], cell = "", inQuotes = false;
+        for (var i = 0; i < text.length; i++) {
+          var ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') { cell += '"'; i++; }
+              else inQuotes = false;
+            } else cell += ch;
+          } else if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delim) {
+            row.push(cell); cell = "";
+          } else if (ch === "\n" || ch === "\r") {
+            if (ch === "\r" && text[i + 1] === "\n") i++;
+            row.push(cell); cell = "";
+            rows.push(row); row = [];
+          } else cell += ch;
+        }
+        row.push(cell);
+        rows.push(row);
+        return rows;
+      }
+
+      /* ---------- XLSX 解析：ZIP 解壓 + XML（不依賴任何外部套件） ---------- */
+
+      function readZipEntries(buffer) {
+        var view = new DataView(buffer);
+        var len = buffer.byteLength;
+        var eocd = -1;
+        for (var i = len - 22; i >= Math.max(0, len - 22 - 65536); i--) {
+          if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error("這不是有效的 .xlsx 檔案。");
+        var total = view.getUint16(eocd + 10, true);
+        var offset = view.getUint32(eocd + 16, true);
+        var decoder = new TextDecoder("utf-8");
+        var entries = new Map();
+        for (var n = 0; n < total; n++) {
+          if (view.getUint32(offset, true) !== 0x02014b50) break;
+          var method = view.getUint16(offset + 10, true);
+          var compSize = view.getUint32(offset + 20, true);
+          var nameLen = view.getUint16(offset + 28, true);
+          var extraLen = view.getUint16(offset + 30, true);
+          var commentLen = view.getUint16(offset + 32, true);
+          var localOffset = view.getUint32(offset + 42, true);
+          var name = decoder.decode(new Uint8Array(buffer, offset + 46, nameLen));
+          entries.set(name, { method: method, compSize: compSize, localOffset: localOffset });
+          offset += 46 + nameLen + extraLen + commentLen;
+        }
+        return entries;
+      }
+
+      function extractEntry(buffer, entry) {
+        var view = new DataView(buffer);
+        var lo = entry.localOffset;
+        if (view.getUint32(lo, true) !== 0x04034b50) {
+          return Promise.reject(new Error("Excel 檔案結構損壞，請重新另存後再試。"));
+        }
+        var nameLen = view.getUint16(lo + 26, true);
+        var extraLen = view.getUint16(lo + 28, true);
+        var start = lo + 30 + nameLen + extraLen;
+        var data = new Uint8Array(buffer, start, entry.compSize);
+        if (entry.method === 0) return Promise.resolve(data.slice().buffer);
+        if (entry.method === 8) {
+          if (typeof DecompressionStream === "undefined") {
+            return Promise.reject(new Error("這個瀏覽器版本太舊，無法解壓 Excel。請改用較新的 Chrome、Edge、Safari，或把檔案另存為 CSV 再匯入。"));
+          }
+          var stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+          return new Response(stream).arrayBuffer();
+        }
+        return Promise.reject(new Error("Excel 使用了不支援的壓縮方式，請另存為 .xlsx 或 CSV 後再試。"));
+      }
+
+      function xmlText(buffer) {
+        return new DOMParser().parseFromString(new TextDecoder("utf-8").decode(buffer), "application/xml");
+      }
+      function localTag(el) { return el.localName || el.tagName; }
+      function childrenByTag(el, tag) {
+        return Array.prototype.filter.call(el.childNodes, function (node) {
+          return node.nodeType === 1 && localTag(node) === tag;
+        });
+      }
+      function descendantsByTag(el, tag) {
+        var out = [];
+        (function walk(node) {
+          Array.prototype.forEach.call(node.childNodes, function (child) {
+            if (child.nodeType !== 1) return;
+            if (localTag(child) === tag) out.push(child);
+            walk(child);
+          });
+        })(el);
+        return out;
+      }
+      function concatText(el, tag) {
+        return descendantsByTag(el, tag).map(function (node) { return node.textContent; }).join("");
+      }
+      function colIndex(ref) {
+        var letters = /^[A-Z]+/.exec(ref || "");
+        if (!letters) return -1;
+        var idx = 0;
+        for (var i = 0; i < letters[0].length; i++) {
+          idx = idx * 26 + (letters[0].charCodeAt(i) - 64);
+        }
+        return idx - 1;
+      }
+
+      function parseXlsx(buffer) {
+        var entries = readZipEntries(buffer);
+        function getText(name) {
+          var entry = entries.get(name);
+          if (!entry) return Promise.resolve(null);
+          return extractEntry(buffer, entry).then(function (buf) {
+            return new TextDecoder("utf-8").decode(buf);
+          });
+        }
+        function getXml(name) {
+          var entry = entries.get(name);
+          if (!entry) return Promise.resolve(null);
+          return extractEntry(buffer, entry).then(xmlText);
+        }
+
+        return Promise.all([
+          getXml("xl/workbook.xml"),
+          getXml("xl/_rels/workbook.xml.rels"),
+          getXml("xl/sharedStrings.xml")
+        ]).then(function (parts) {
+          var workbook = parts[0], rels = parts[1], sharedDoc = parts[2];
+
+          var shared = [];
+          if (sharedDoc) {
+            descendantsByTag(sharedDoc, "si").forEach(function (si) {
+              shared.push(concatText(si, "t"));
+            });
+          }
+
+          var sheetPath = "xl/worksheets/sheet1.xml";
+          if (workbook && rels) {
+            var sheets = descendantsByTag(workbook, "sheet");
+            if (sheets.length > 0) {
+              var rid = sheets[0].getAttribute("r:id") ||
+                sheets[0].getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+              var relList = descendantsByTag(rels, "Relationship");
+              for (var i = 0; i < relList.length; i++) {
+                if (relList[i].getAttribute("Id") === rid) {
+                  var target = relList[i].getAttribute("Target") || "";
+                  sheetPath = target.charAt(0) === "/"
+                    ? target.slice(1)
+                    : "xl/" + target.replace(/^\.\//, "");
+                  break;
+                }
+              }
+            }
+          }
+          if (!entries.has(sheetPath)) {
+            var fallback = Array.from(entries.keys()).filter(function (name) {
+              return /^xl\/worksheets\/sheet\d+\.xml$/.test(name);
+            })[0];
+            if (fallback) sheetPath = fallback;
+          }
+          return getXml(sheetPath).then(function (sheetDoc) {
+            if (!sheetDoc) throw new Error("Excel 裡找不到工作表，請確認檔案內容。");
+            var rows = [];
+            descendantsByTag(sheetDoc, "row").forEach(function (rowEl) {
+              var row = [];
+              childrenByTag(rowEl, "c").forEach(function (cellEl) {
+                var idx = colIndex(cellEl.getAttribute("r"));
+                if (idx < 0) idx = row.length;
+                var type = cellEl.getAttribute("t") || "";
+                var value = "";
+                if (type === "inlineStr") {
+                  value = concatText(cellEl, "t");
+                } else {
+                  var v = childrenByTag(cellEl, "v")[0];
+                  var raw = v ? v.textContent : "";
+                  if (type === "s") value = shared[parseInt(raw, 10)] || "";
+                  else if (type === "b") value = raw === "1" ? "TRUE" : "FALSE";
+                  else value = raw;
+                }
+                while (row.length <= idx) row.push("");
+                row[idx] = value;
+              });
+              rows.push(row);
+            });
+            return rows;
+          });
+        });
+      }
+</script>
+    <script>
+      "use strict";
+
+      /* ---------- 狀態與 localStorage ---------- */
+
+      var STATE_KEY = "shi-gu-tong-zheng-state-v1";
+      var DRAFTS_KEY = "shi-gu-tong-zheng-drafts-v1";
+      var COMMON_REASONS = ["公假", "病假", "事假", "全休", "半休", "公報", "外出", "實習", "比賽"];
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+      function storageGet(key) {
+        try { return window.localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function storageSet(key, value) {
+        try { window.localStorage.setItem(key, value); return true; } catch (e) { return false; }
+      }
+
+      function defaultState() {
+        return { unit: "", occasion: "", expected: 0, salutation: "", showPresentList: false, people: [] };
+      }
+      function sanitizeState(raw) {
+        var state = defaultState();
+        if (!raw || typeof raw !== "object") return state;
+        if (typeof raw.unit === "string") state.unit = raw.unit;
+        if (typeof raw.occasion === "string") state.occasion = raw.occasion;
+        var expected = parseInt(raw.expected, 10);
+        if (!isNaN(expected) && expected >= 0) state.expected = expected;
+        if (raw.salutation === "學長" || raw.salutation === "學姐") state.salutation = raw.salutation;
+        state.showPresentList = raw.showPresentList === true;
+        if (Array.isArray(raw.people)) {
+          state.people = raw.people
+            .filter(function (p) { return p && typeof p.name === "string" && p.name.trim() !== ""; })
+            .map(function (p) {
+              return {
+                id: typeof p.id === "string" && p.id ? p.id : uid(),
+                name: p.name,
+                reason: typeof p.reason === "string" ? p.reason : ""
+              };
+            });
+        }
+        return state;
+      }
+
+      var state = defaultState();
+      try {
+        var saved = storageGet(STATE_KEY);
+        if (saved) state = sanitizeState(JSON.parse(saved));
+      } catch (e) { /* 壞掉的存檔就從空白開始 */ }
+
+      var pasteMode = "withReason";
+      var pendingImport = null;
+      var confirmDeleteDraftId = null;
+
+      function $(id) { return document.getElementById(id); }
+      var els = {
+        notice: $("notice"), unit: $("unit"), occasion: $("occasion"), expected: $("expected"),
+        expectedHint: $("expected-hint"), showPresent: $("show-present"),
+        statExpected: $("stat-expected"), statAbsent: $("stat-absent"), statPresent: $("stat-present"),
+        warnings: $("warnings"), report: $("report"),
+        peopleList: $("people-list"), peopleCount: $("people-count"), filter: $("filter"),
+        pasteText: $("paste-text"), pasteHint: $("paste-hint"),
+        newName: $("new-name"), newReason: $("new-reason"), nameError: $("name-error"),
+        dropzone: $("dropzone"), fileInput: $("file-input"),
+        pending: $("pending"), pendingText: $("pending-text"),
+        draftTitle: $("draft-title"), draftList: $("draft-list"), draftEmpty: $("draft-empty"),
+        suggestions: $("reason-suggestions")
+      };
+
+      var noticeTimer = null;
+      function showNotice(kind, text) {
+        els.notice.className = "notice " + kind;
+        els.notice.textContent = text;
+        els.notice.hidden = false;
+        if (noticeTimer) clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(function () { els.notice.hidden = true; }, 6000);
+      }
+
+      function persist() { storageSet(STATE_KEY, JSON.stringify(state)); }
+
+      /* ---------- 渲染 ---------- */
+
+      function render() {
+        if (document.activeElement !== els.unit) els.unit.value = state.unit;
+        if (document.activeElement !== els.occasion) els.occasion.value = state.occasion;
+        if (document.activeElement !== els.expected) {
+          els.expected.value = state.expected > 0 ? String(state.expected) : "";
+        }
+        els.showPresent.checked = state.showPresentList;
+        document.querySelectorAll("[data-salutation]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn.getAttribute("data-salutation") === state.salutation ? "true" : "false");
+        });
+
+        var groups = groupByReason(state.people);
+        var absentCount = groups.reduce(function (sum, g) { return sum + g.names.length; }, 0);
+        var presentPeople = state.people.filter(function (p) { return !p.reason; });
+        var presentCount = state.expected - absentCount;
+
+        els.statExpected.textContent = state.expected;
+        els.statAbsent.textContent = absentCount;
+        els.statPresent.textContent = presentCount;
+        els.expectedHint.textContent = state.people.length > 0
+          ? "目前名單共 " + state.people.length + " 人"
+          : "";
+        els.peopleCount.textContent = state.people.length > 0
+          ? "（共 " + state.people.length + " 人，事故外 " + absentCount + " 人）"
+          : "";
+
+        var warnings = [];
+        if (state.expected === 0 && state.people.length > 0) {
+          warnings.push("還沒填應到人數，可以按「依名單人數填入應到」。");
+        }
+        if (absentCount > state.expected && state.expected > 0) {
+          warnings.push("事故外 " + absentCount + " 人比應到 " + state.expected + " 人還多，實到會變成負數，請確認。");
+        }
+        if (state.showPresentList && presentPeople.length > 0 && presentPeople.length !== presentCount) {
+          warnings.push("實到名單有 " + presentPeople.length + " 人，但實到計算為 " + presentCount + " 人，兩者不一致。");
+        }
+        if (state.showPresentList && presentPeople.length === 0 && state.people.length > 0) {
+          warnings.push("已勾選附實到名單，但名單裡還沒有實到人員，報告不會出現名單段落。");
+        }
+        var seen = {}, duplicates = [];
+        state.people.forEach(function (p) {
+          seen[p.name] = (seen[p.name] || 0) + 1;
+          if (seen[p.name] === 2) duplicates.push(p.name);
+        });
+        if (duplicates.length > 0) {
+          warnings.push("名單裡有重複姓名：" + duplicates.join("、") + "，請確認是否為同一人。");
+        }
+        els.warnings.innerHTML = "";
+        warnings.forEach(function (text) {
+          var li = document.createElement("li");
+          li.textContent = text;
+          els.warnings.appendChild(li);
+        });
+        els.warnings.hidden = warnings.length === 0;
+
+        els.report.textContent = buildReport(state);
+
+        var reasons = COMMON_REASONS.slice();
+        state.people.forEach(function (p) {
+          if (p.reason && reasons.indexOf(p.reason) < 0) reasons.push(p.reason);
+        });
+        els.suggestions.innerHTML = "";
+        reasons.forEach(function (reason) {
+          var opt = document.createElement("option");
+          opt.value = reason;
+          els.suggestions.appendChild(opt);
+        });
+
+        renderPeople();
+        persist();
+      }
+
+      function renderPeople() {
+        var keyword = els.filter.value.trim();
+        els.peopleList.innerHTML = "";
+        if (state.people.length === 0) {
+          var empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "名單是空的。匯入 Excel、貼上名單，或在上面手動加入。";
+          els.peopleList.appendChild(empty);
+          return;
+        }
+        var shown = 0;
+        state.people.forEach(function (person, index) {
+          if (keyword && person.name.indexOf(keyword) < 0 && person.reason.indexOf(keyword) < 0) return;
+          shown++;
+          var row = document.createElement("div");
+          row.className = "person-row" + (person.reason ? " absent" : "");
+
+          var idx = document.createElement("span");
+          idx.className = "idx";
+          idx.textContent = index + 1;
+          row.appendChild(idx);
+
+          var nameInput = document.createElement("input");
+          nameInput.type = "text";
+          nameInput.value = person.name;
+          nameInput.setAttribute("aria-label", "姓名");
+          nameInput.addEventListener("change", function () {
+            var name = normalizeName(nameInput.value);
+            if (!name) { nameInput.value = person.name; return; }
+            person.name = name;
+            render();
+          });
+          row.appendChild(nameInput);
+
+          var reasonInput = document.createElement("input");
+          reasonInput.type = "text";
+          reasonInput.className = "reason";
+          reasonInput.value = person.reason;
+          reasonInput.placeholder = "實到";
+          reasonInput.setAttribute("list", "reason-suggestions");
+          reasonInput.setAttribute("aria-label", person.name + " 的事故事由，留空為實到");
+          reasonInput.addEventListener("change", function () {
+            person.reason = normalizeReason(reasonInput.value);
+            render();
+          });
+          row.appendChild(reasonInput);
+
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "icon-btn";
+          del.textContent = "×";
+          del.setAttribute("aria-label", "刪除 " + person.name);
+          del.addEventListener("click", function () {
+            state.people = state.people.filter(function (p) { return p.id !== person.id; });
+            render();
+          });
+          row.appendChild(del);
+
+          els.peopleList.appendChild(row);
+        });
+        if (shown === 0) {
+          var none = document.createElement("div");
+          none.className = "empty";
+          none.textContent = "沒有符合「" + keyword + "」的人。";
+          els.peopleList.appendChild(none);
+        }
+      }
+
+      /* ---------- 人員異動 ---------- */
+
+      function upsertPeople(incoming) {
+        var added = 0, updated = 0;
+        incoming.forEach(function (person) {
+          var existing = null;
+          for (var i = 0; i < state.people.length; i++) {
+            if (state.people[i].name === person.name) { existing = state.people[i]; break; }
+          }
+          if (existing) {
+            if (existing.reason !== person.reason) { existing.reason = person.reason; updated++; }
+          } else {
+            state.people.push({ id: uid(), name: person.name, reason: person.reason });
+            added++;
+          }
+        });
+        return { added: added, updated: updated };
+      }
+
+      /* ---------- 報告設定事件 ---------- */
+
+      els.unit.addEventListener("input", function () { state.unit = els.unit.value; render(); });
+      els.occasion.addEventListener("input", function () { state.occasion = els.occasion.value; render(); });
+      els.expected.addEventListener("input", function () {
+        var value = parseInt(els.expected.value, 10);
+        state.expected = isNaN(value) || value < 0 ? 0 : value;
+        render();
+      });
+      $("expected-from-list").addEventListener("click", function () {
+        state.expected = state.people.length;
+        render();
+      });
+      document.querySelectorAll("[data-salutation]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.salutation = btn.getAttribute("data-salutation");
+          render();
+        });
+      });
+      els.showPresent.addEventListener("change", function () {
+        state.showPresentList = els.showPresent.checked;
+        render();
+      });
+      els.filter.addEventListener("input", renderPeople);
+
+      /* ---------- 手動加入 ---------- */
+
+      $("add-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var name = normalizeName(els.newName.value);
+        if (!name) {
+          els.nameError.textContent = "請先輸入姓名。";
+          els.nameError.hidden = false;
+          els.newName.focus();
+          return;
+        }
+        els.nameError.hidden = true;
+        var reason = normalizeReason(els.newReason.value);
+        var existing = null;
+        state.people.forEach(function (p) { if (p.name === name) existing = p; });
+        if (existing) {
+          existing.reason = reason;
+          showNotice("ok", "「" + name + "」已在名單裡，已更新事由" + (reason ? "為「" + reason + "」" : "為實到") + "。");
+        } else {
+          state.people.push({ id: uid(), name: name, reason: reason });
+        }
+        els.newName.value = "";
+        els.newReason.value = "";
+        render();
+        els.newName.focus();
+      });
+
+      /* ---------- 貼上名單 ---------- */
+
+      document.querySelectorAll("[data-paste-mode]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          pasteMode = btn.getAttribute("data-paste-mode");
+          document.querySelectorAll("[data-paste-mode]").forEach(function (other) {
+            other.setAttribute("aria-pressed", other === btn ? "true" : "false");
+          });
+          els.pasteHint.textContent = pasteMode === "namesOnly"
+            ? "把整段姓名貼進來，空格、換行、逗號分隔都可以，全部算實到。"
+            : "每行一人：姓名在前、事由在後，中間用空格、逗號或 Tab 分隔。只寫姓名就是實到。";
+          els.pasteText.placeholder = pasteMode === "namesOnly"
+            ? "王家瑋 周靖恩 陳暉翔 李彥宏\n劉宇桐 徐杰騏 林富民 蔡典宇"
+            : "陳祐安 部隊鍋舞會公報\n李奕鞍 送舊公報\n王家瑋";
+        });
+      });
+
+      $("apply-paste").addEventListener("click", function () {
+        var parsed = parsePaste(els.pasteText.value, pasteMode);
+        if (parsed.length === 0) {
+          showNotice("error", "沒有讀到任何姓名，請確認貼上的內容。");
+          return;
+        }
+        var result = upsertPeople(parsed);
+        els.pasteText.value = "";
+        render();
+        showNotice("ok", "貼上完成：新增 " + result.added + " 人" +
+          (result.updated ? "、更新 " + result.updated + " 人事由" : "") + "。");
+      });
+
+      /* ---------- 檔案匯入 ---------- */
+
+      function decodeText(buffer) {
+        var utf8 = new TextDecoder("utf-8").decode(buffer);
+        if (utf8.indexOf("�") >= 0) {
+          try { return new TextDecoder("big5").decode(buffer); } catch (e) { return utf8; }
+        }
+        return utf8;
+      }
+
+      function readFile(file) {
+        if (!file) return;
+        file.arrayBuffer().then(function (buffer) {
+          var bytes = new Uint8Array(buffer.slice(0, 4));
+          var isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+          var isOle = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
+          if (isOle) {
+            throw new Error("這是舊版 .xls 格式，無法直接讀取。請在 Excel 另存為 .xlsx 或 CSV 後再匯入。");
+          }
+          if (isZip) return parseXlsx(buffer).then(parseSheetRows);
+          return parseSheetRows(parseDelimited(decodeText(buffer)));
+        }).then(function (people) {
+          pendingImport = { fileName: file.name, people: people };
+          var absent = people.filter(function (p) { return p.reason; }).length;
+          els.pendingText.textContent = "「" + file.name + "」讀到 " + people.length + " 人（事故外 " +
+            absent + " 人、實到 " + (people.length - absent) + " 人）。要怎麼放進名單？";
+          els.pending.hidden = false;
+          els.pending.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }).catch(function (err) {
+          showNotice("error", err && err.message ? err.message : "檔案讀取失敗，請確認格式後再試一次。");
+        });
+      }
+
+      $("pick-file").addEventListener("click", function () { els.fileInput.click(); });
+      els.fileInput.addEventListener("change", function () {
+        readFile(els.fileInput.files[0]);
+        els.fileInput.value = "";
+      });
+      ["dragenter", "dragover"].forEach(function (type) {
+        els.dropzone.addEventListener(type, function (event) {
+          event.preventDefault();
+          els.dropzone.classList.add("dragging");
+        });
+      });
+      ["dragleave", "drop"].forEach(function (type) {
+        els.dropzone.addEventListener(type, function (event) {
+          event.preventDefault();
+          els.dropzone.classList.remove("dragging");
+        });
+      });
+      els.dropzone.addEventListener("drop", function (event) {
+        var files = event.dataTransfer && event.dataTransfer.files;
+        if (files && files[0]) readFile(files[0]);
+      });
+
+      function finishImport() {
+        pendingImport = null;
+        els.pending.hidden = true;
+        render();
+      }
+      $("pending-replace").addEventListener("click", function () {
+        if (!pendingImport) return;
+        var count = pendingImport.people.length;
+        state.people = pendingImport.people.map(function (p) {
+          return { id: uid(), name: p.name, reason: p.reason };
+        });
+        if (state.expected === 0) state.expected = count;
+        finishImport();
+        showNotice("ok", "已匯入 " + count + " 人，取代原名單。");
+      });
+      $("pending-merge").addEventListener("click", function () {
+        if (!pendingImport) return;
+        var result = upsertPeople(pendingImport.people);
+        finishImport();
+        showNotice("ok", "匯入完成：新增 " + result.added + " 人" +
+          (result.updated ? "、更新 " + result.updated + " 人事由" : "") + "。");
+      });
+      $("pending-cancel").addEventListener("click", function () {
+        pendingImport = null;
+        els.pending.hidden = true;
+      });
+
+      /* ---------- 下載工具 ---------- */
+
+      function downloadText(text, fileName, mime, withBom) {
+        var blob = new Blob([(withBom ? "\ufeff" : "") + text], { type: mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      $("download-sample").addEventListener("click", function () {
+        downloadText("姓名,事故\n王小明,公假\n李小華,病假\n陳小美,實到\n林小傑,\n",
+          "事故名單範例.csv", "text/csv;charset=utf-8", true);
+      });
+
+      $("load-example").addEventListener("click", function () {
+        var absent = [
+          ["陳祐安", "部隊鍋舞會公報"], ["洪廉雲", "部隊鍋舞會公報"], ["周宇棟", "部隊鍋舞會公報"],
+          ["李奕鞍", "送舊公報"], ["陳峙允", "送舊公報"],
+          ["陳品亦", "影劇公報"], ["陳柏愷", "影劇公報"],
+          ["熊品端", "課程外出公假"], ["周一文", "課程外出公假"],
+          ["賴冠廷", "大隊部"], ["李旻璟", "心裡實習"], ["陳鈺鈞", "大專盃"]
+        ];
+        var present = ["王家瑋", "周靖恩", "陳暉翔", "李彥宏", "劉宇桐", "徐杰騏", "林富民", "蔡典宇",
+          "何紹愷", "林進峰", "賴柏均", "許益豪", "黃宥翔", "楊傑克", "蘇柏睿", "王力行",
+          "陳昭佑", "謝承睿", "呂鎮甫", "鍾茂熙", "林冠余", "陳庠丞", "蒲廷信", "黃譯陞", "練凱勳"];
+        state = {
+          unit: "四中隊", occasion: "晚上練習事故", expected: 37,
+          salutation: "", showPresentList: true,
+          people: absent.map(function (pair) { return { id: uid(), name: pair[0], reason: pair[1] }; })
+            .concat(present.map(function (name) { return { id: uid(), name: name, reason: "" }; }))
+        };
+        render();
+        showNotice("ok", "已載入範例：四中隊晚上練習事故，應到 37 員。");
+      });
+
+      $("copy-report").addEventListener("click", function () {
+        var text = buildReport(state);
+        function done() { showNotice("ok", "報告已複製，貼到 LINE 或訊息裡就可以送出。"); }
+        function fallback() {
+          var textarea = document.createElement("textarea");
+          textarea.value = text;
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            if (document.execCommand("copy")) done();
+            else showNotice("error", "複製失敗，請長按報告文字手動複製。");
+          } catch (e) {
+            showNotice("error", "複製失敗，請長按報告文字手動複製。");
+          }
+          textarea.remove();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, fallback);
+        } else fallback();
+      });
+
+      $("download-report").addEventListener("click", function () {
+        var name = [state.unit.trim(), state.occasion.trim()].filter(Boolean).join("-") || "事故報告";
+        downloadText(buildReport(state), name + ".txt", "text/plain;charset=utf-8", true);
+      });
+
+      $("download-self").addEventListener("click", function () {
+        var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+        downloadText(html, "事故統整.html", "text/html;charset=utf-8", false);
+        showNotice("ok", "已下載獨立版 HTML，存到手機或電腦後離線打開就能用。");
+      });
+
+      /* ---------- 清空 ---------- */
+
+      $("clear-reasons").addEventListener("click", function () {
+        state.people.forEach(function (p) { p.reason = ""; });
+        render();
+        showNotice("ok", "全部改為實到了，接著填這次的事故就好。");
+      });
+      $("clear-all").addEventListener("click", function () { $("clear-confirm").hidden = false; });
+      $("clear-all-no").addEventListener("click", function () { $("clear-confirm").hidden = true; });
+      $("clear-all-yes").addEventListener("click", function () {
+        state.people = [];
+        $("clear-confirm").hidden = true;
+        render();
+      });
+
+      /* ---------- 草稿（localStorage） ---------- */
+
+      function loadDrafts() {
+        try {
+          var raw = storageGet(DRAFTS_KEY);
+          var parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) { return []; }
+      }
+      function saveDrafts(drafts) { return storageSet(DRAFTS_KEY, JSON.stringify(drafts)); }
+
+      function renderDrafts() {
+        var drafts = loadDrafts();
+        els.draftList.innerHTML = "";
+        els.draftEmpty.hidden = drafts.length > 0;
+        drafts.forEach(function (draft) {
+          var li = document.createElement("li");
+          var title = document.createElement("span");
+          title.className = "title";
+          title.textContent = draft.title;
+          li.appendChild(title);
+
+          var meta = document.createElement("span");
+          meta.className = "meta";
+          var count = draft.payload && Array.isArray(draft.payload.people) ? draft.payload.people.length : 0;
+          var when = draft.savedAt ? new Date(draft.savedAt).toLocaleString("zh-TW", { hour12: false }) : "";
+          meta.textContent = count + " 人" + (when ? "・" + when : "");
+          li.appendChild(meta);
+
+          var load = document.createElement("button");
+          load.type = "button";
+          load.className = "btn small-btn";
+          load.textContent = "載入";
+          load.addEventListener("click", function () {
+            state = sanitizeState(draft.payload);
+            confirmDeleteDraftId = null;
+            render();
+            renderDrafts();
+            showNotice("ok", "已載入草稿「" + draft.title + "」。");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+          li.appendChild(load);
+
+          if (confirmDeleteDraftId === draft.id) {
+            var yes = document.createElement("button");
+            yes.type = "button";
+            yes.className = "btn small-btn danger";
+            yes.textContent = "確定刪除";
+            yes.addEventListener("click", function () {
+              saveDrafts(loadDrafts().filter(function (d) { return d.id !== draft.id; }));
+              confirmDeleteDraftId = null;
+              renderDrafts();
+              showNotice("ok", "草稿已刪除。");
+            });
+            li.appendChild(yes);
+            var no = document.createElement("button");
+            no.type = "button";
+            no.className = "btn small-btn";
+            no.textContent = "取消";
+            no.addEventListener("click", function () {
+              confirmDeleteDraftId = null;
+              renderDrafts();
+            });
+            li.appendChild(no);
+          } else {
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "btn small-btn danger";
+            del.textContent = "刪除";
+            del.addEventListener("click", function () {
+              confirmDeleteDraftId = draft.id;
+              renderDrafts();
+            });
+            li.appendChild(del);
+          }
+          els.draftList.appendChild(li);
+        });
+      }
+
+      $("save-draft").addEventListener("click", function () {
+        var title = els.draftTitle.value.trim() ||
+          [state.unit.trim(), state.occasion.trim()].filter(Boolean).join(" ") ||
+          "未命名草稿";
+        var drafts = loadDrafts();
+        drafts.unshift({
+          id: uid(),
+          title: title,
+          savedAt: Date.now(),
+          payload: JSON.parse(JSON.stringify(state))
+        });
+        if (!saveDrafts(drafts)) {
+          showNotice("error", "草稿儲存失敗：瀏覽器不允許存資料，或空間已滿。");
+          return;
+        }
+        els.draftTitle.value = "";
+        renderDrafts();
+        showNotice("ok", "草稿「" + title + "」已儲存，下次打開可以直接載入。");
+      });
+
+      render();
+      renderDrafts();
+    </script>
+  </body>
+</html>
